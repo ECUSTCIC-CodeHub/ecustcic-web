@@ -155,6 +155,12 @@ export default {
           desc: "ECUST 课程资料与经验分享",
           url: "https://ecust-courseshare.bestzyq.cn/",
           icon: "fas fa-book-open"
+        },
+        {
+          name: "华佗",
+          desc: "本地网络检测工具，用于排查本机网络状况",
+          url: "https://itango.tencent.com/app/data/huatuo",
+          icon: "fas fa-stethoscope"
         }
       ]
     };
