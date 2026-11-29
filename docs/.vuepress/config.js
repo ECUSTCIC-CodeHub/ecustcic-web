@@ -1,8 +1,23 @@
+const { siteUrl, base } = require('../../scripts/site-config')
+
 module.exports = {
-  base: '/tech/',
+  base,
   title: 'CIC 指南',
   description: '华理计算机信息交流协会资料库',
   dest: 'dist/tech/',
+
+  locales: {
+    '/': {
+      lang: 'zh-CN'
+    }
+  },
+
+  // 文档站与主站同域，逐页补 canonical，主域名统一为 www.ecustcic.com
+  extendPageData (page) {
+    if (page.path.startsWith('/') && page.path !== '/404.html') {
+      page.frontmatter.canonicalUrl = `${siteUrl}${base}${page.path.slice(1)}`
+    }
+  },
 
   head: [
     ['link', { rel: 'icon', href: '/favicon.ico' }]
