@@ -15,7 +15,8 @@
         placeholder="请输入原密码"
         @blur="check('oldPassword')"
         v-model="oldPassword"
-        v-validate="'required|min:6'"
+          :class="fieldClass('oldPassword')"
+          @input="check('oldPassword')"
         title="修改失败"
         data-toggle="popover"
         datas-placement="right"
@@ -24,7 +25,7 @@
       <div
         class="form-control alert-danger col-md-3"
         role="alert"
-        v-show="errors.has('oldPassword')"
+        v-show="checked.oldPassword && errors.oldPassword"
       >请输入正确的密码</div>
     </div>
     <div class="row mb-1">
@@ -40,8 +41,9 @@
           name="newPassword"
           class="form-control"
           placeholder="请输入新密码"
-          @input="checkPassword()"
+          @input="check('newPassword')"
           v-model="newPassword"
+          :class="fieldClass('newPassword')"
         />
         <div class="input-group-append">
           <button
@@ -54,24 +56,24 @@
           </button>
         </div>
       </div>
-      <!-- <div
+      <div
         class="form-control alert-danger col-md-3"
         role="alert"
-        v-show="errors.has('newPassword')"
-      >请填写至少6位密码</div>-->
+        v-if="checked.newPassword && errors.newPassword"
+      >{{ errors.newPassword }}</div>
     </div>
     <div class="row mb-3">
       <div class="col-sm-1 offset-md-5">
-        <span class="badge anibadge" id="lowercase">Lowwer</span>
+        <span class="badge anibadge" :class="passwordBadgeClass('lowercase')" id="lowercase">Lowwer</span>
       </div>
       <div class="col-sm-1">
-        <span class="badge anibadge" id="uppercase">Upper</span>
+        <span class="badge anibadge" :class="passwordBadgeClass('uppercase')" id="uppercase">Upper</span>
       </div>
       <div class="col-sm-1">
-        <span class="badge anibadge" id="digits">Digit</span>
+        <span class="badge anibadge" :class="passwordBadgeClass('digits')" id="digits">Digit</span>
       </div>
       <div class="col-sm-1">
-        <span class="badge anibadge" id="min">&ge;8Letters</span>
+        <span class="badge anibadge" :class="passwordBadgeClass('min')" id="min">&ge;8Letters</span>
       </div>
     </div>
     <div class="row mb-5">
@@ -88,12 +90,13 @@
         placeholder="请再次输入密码"
         @blur="check('newPasswordAgain')"
         v-model="newPasswordAgain"
-        v-validate="{'required': 'true', 'is': newPassword}"
+          :class="fieldClass('newPasswordAgain')"
+          @input="check('newPasswordAgain')"
       />
       <div
         class="form-control alert-danger col-md-3"
         role="alert"
-        v-show="errors.has('newPasswordAgain')"
+        v-show="checked.newPasswordAgain && errors.newPasswordAgain"
       >输入不一致</div>
     </div>
     <div class="col-md-6 offset-md-3">
@@ -246,7 +249,11 @@
 
 <script>
 import $ from "jquery";
-import passwordValidator from "password-validator";
+import {
+  fieldClass,
+  passwordFailures,
+  validatePasswordForm
+} from "@/utils/formValidation.mjs";
 import AnimWords from "@/components/AnimWords.vue";
 export default {
   name: "password",
@@ -258,8 +265,17 @@ export default {
       oldPassword: "",
       newPassword: "",
       newPasswordAgain: "",
-      schema: null
+      checked: { oldPassword: false, newPassword: false, newPasswordAgain: false },
+      pageActive: false
     };
+  },
+  computed: {
+    errors() {
+      return validatePasswordForm(this);
+    },
+    passwordErrors() {
+      return passwordFailures(this.newPassword);
+    }
   },
   methods: {
     disablePopover: function() {
@@ -271,48 +287,27 @@ export default {
       this.$store.commit("logout");
       this.$router.go(0);
     },
-    check: function(name) {
-      var target = $(`[name="${name}"]`);
-      target.removeClass("is-valid");
-      target.removeClass("is-invalid");
-      target.addClass(
-        !this[name] | this.errors.has(name) ? "is-invalid" : "is-valid"
-      );
+    fieldClass(name) {
+      return fieldClass(this.errors, this.checked, name);
     },
-    checkPassword: function() {
-      $(".badge").removeClass("badge-danger");
-      $(".badge").addClass("badge-success");
-      $("[name='newPassword']").removeClass("is-valid");
-      $("[name='newPassword']").removeClass("is-invalid");
-      if (!this.schema.validate(this.newPassword)) {
-        $("[name='newPassword']").addClass("is-invalid");
-        let errors = this.schema.validate(this.newPassword, { list: true });
-        for (let item of errors) {
-          $(`#${item}`).removeClass("badge-success");
-          $(`#${item}`).addClass("badge-danger");
-        }
-        return false;
-      } else {
-        $("[name='newPassword']").addClass("is-valid");
-        return true;
-      }
+    check(name) {
+      this.checked[name] = true;
     },
-    checkAll: function() {
-      var targets = ["oldPassword", "newPasswordAgain"];
-      for (var index in targets) {
-        this.check(targets[index]);
-      }
+    passwordBadgeClass(rule) {
+      if (!this.checked.newPassword) return "";
+      return this.passwordErrors.includes(rule) ? "badge-danger" : "badge-success";
     },
-    formValidate: function(func) {
-      this.checkAll();
-      if (!this.checkPassword()) return;
-      this.$validator.validateAll().then(result => {
-        if (result) {
-          // eslint-disable-next-line
-          var captcha = new TencentCaptcha(this.globals.TencentAPPID, func);
-          captcha.show();
-        }
+    checkAll() {
+      Object.keys(this.checked).forEach(name => this.check(name));
+      return Object.keys(this.errors).length === 0;
+    },
+    formValidate(callback) {
+      if (!this.checkAll()) return;
+      // eslint-disable-next-line no-undef
+      const captcha = new TencentCaptcha(this.globals.TencentAPPID, res => {
+        if (this.pageActive && this.checkAll()) callback(res);
       });
+      captcha.show();
     },
     showPassword: function() {
       var eye = document.getElementById("eye");
@@ -336,12 +331,11 @@ export default {
             randstr: res.randstr
           })
           .then(res => {
+            if (!this.pageActive) return;
             if (res.data.ret === 0) {
               $("#successModal")
                 .modal("show")
-                .on("hidden.bs.modal", function() {
-                  that.logout();
-                });
+                .one("hidden.bs.modal", this.logout);
               return;
             } else if (res.data.ret === 12) {
               $("#oldPassword").popover("enable");
@@ -358,28 +352,20 @@ export default {
           })
           // eslint-disable-next-line
           .catch(error => {
+            if (!this.pageActive) return;
             $("#failModal").modal("show");
           });
       }
     }
   },
   mounted() {
+    this.pageActive = true;
     this.disablePopover();
-    this.schema = new passwordValidator();
-    this.schema
-      .is()
-      .min(8) // Minimum length 8
-      .is()
-      .max(20) // Maximum length 20
-      .has()
-      .uppercase() // Must have uppercase letters
-      .has()
-      .lowercase() // Must have lowercase letters
-      .has()
-      .digits() // Must have digits
-      .has()
-      .not()
-      .spaces();
+  },
+  beforeUnmount() {
+    this.pageActive = false;
+    $(this.$el).find("#successModal").off("hidden.bs.modal", this.logout);
+    $(this.$el).find('[data-toggle="popover"]').popover("dispose");
   }
 };
 </script>

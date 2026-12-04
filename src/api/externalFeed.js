@@ -4,7 +4,7 @@
 // 约定：GET、CORS 允许 *、可带 Cache-Control 让浏览器缓存，无需任何服务端转发。
 
 const DEFAULT_FEED = 'https://ai.ecustcic.com/api/public/notices';
-const FEED_URL = process.env.VUE_APP_AI_FEED_URL || DEFAULT_FEED;
+const FEED_URL = import.meta.env.VUE_APP_AI_FEED_URL || DEFAULT_FEED;
 const TIMEOUT = 2500; // AI 站不可用时不能拖慢首页
 
 export const AI_SOURCE = 'ai';

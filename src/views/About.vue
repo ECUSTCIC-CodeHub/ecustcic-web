@@ -1,5 +1,5 @@
 <template>
-  <full-page ref="fullpage" :options="options" id="fullpage">
+  <div ref="fullpage" id="fullpage">
     <div class="section bg-primary-dark" id="hero">
       <vue-particles
         color="#7fafec"
@@ -28,7 +28,7 @@
                 <div>
                   <button
                     class="btn btn-outline-primary"
-                    @click="$refs.fullpage.api.moveSectionDown()"
+                    @click="moveSectionDown"
                   >
                     <i class="far fa-hand-point-right fa-fw"></i>
                     了解我们
@@ -53,7 +53,7 @@
                 <div class="content-text wow fadeInLeft">华东理工大学计算机信息交流协会成立于1998年3月，由计算机协会与网络协会合并而来。</div>
                 <button
                   class="btn content-btn btn-md wow fadeIn"
-                  @click="$refs.fullpage.api.moveSectionDown()"
+                  @click="moveSectionDown"
                 >继续</button>
                 <img
                   class="content-photo wow fadeInUp"
@@ -269,7 +269,7 @@
         </div>
       </div>
     </div>
-  </full-page>
+  </div>
 </template>
 
 <style scoped>
@@ -721,7 +721,10 @@
 
 <script>
 import $ from "jquery";
-import { WOW } from "wowjs";
+import { markRaw } from "vue";
+import Fullpage from "fullpage.js";
+import "fullpage.js/dist/fullpage.css";
+import { observeReveal } from "@/utils/scrollReveal";
 
 import history from "../assets/img/About/history.png";
 import tech from "../assets/img/About/tech.jpg";
@@ -733,9 +736,12 @@ export default {
   name: "About",
   data() {
     return {
+      fullpageApi: null,
+      stopReveal: null,
       options: {
         licenseKey: null,
         scrollBar: true,
+        verticalCentered: false,
         fitToSection: false,
         loopBottom: true,
         responsiveWidth: 768
@@ -747,25 +753,27 @@ export default {
       publicity: publicity
     };
   },
+  methods: {
+    moveSectionDown() {
+      if (this.fullpageApi) this.fullpageApi.moveSectionDown();
+    }
+  },
   mounted() {
     $(".footer").css("display", "none");
+    this.fullpageApi = markRaw(new Fullpage(this.$refs.fullpage, { ...this.options }));
 
     $(".image-popup").magnificPopup({
       type: "image"
     });
 
-    // 滚动进入特效
-    new WOW({
-      animateClass: "animated",
-      offset: 100,
-      live: true,
-      mobile: false
-    }).init();
-    setTimeout(function() {
-      $(".wow").css("opacity", "1");
-    }, 100);
+    this.stopReveal = observeReveal(this.$el);
   },
-  destroyed() {
+  beforeUnmount() {
+    this.stopReveal?.();
+    if (this.fullpageApi) {
+      this.fullpageApi.destroy("all");
+      this.fullpageApi = null;
+    }
     $(".footer").attr("style", "");
     $(".footer").removeAttr("style");
   }

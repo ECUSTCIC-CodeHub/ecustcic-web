@@ -1,0 +1,233 @@
+# 主站 API 与迁移调用契约
+
+本文记录 Vue 3.5 / Router 4 / Vuex 4 / Vite 迁移后的前端接入方式，以及 `src/api/` 与当前 EdgeOne 函数中可核对的接口。迁移不引入新的 API 版本前缀，也不替换现有认证协议。以下示例仅说明请求与响应结构，不是本轮线上调用或构建验证记录；历史业务接口未在此全面重写。
+
+## 项目与运行边界
+
+- 主站从根目录 `index.html`、`src/main.js` 启动，使用 `vite.config.mjs`；Node 要求为 `^20.19.0 || >=22.12.0`。
+- `src/views/Admin/` 对应当前主站 `/admin`。`src/admin/` 是保留的 Vue 2 / Vue CLI 独立后台，不纳入根目录安装、构建和 lint。
+- VuePress 1 / Vue 2 依赖由 `docs/package.json`、`docs/package-lock.json` 管理。根目录 `postinstall` 执行 `npm ci --prefix docs --include=dev`；文档仍生成 `dist/tech/`，公开路径为 `/tech/`。
+- `/api/activity/*` 由 `edge-functions/api/activity/[action].js` 提供；认证、图片、存储管理和检测由 `cloud-functions/api/` 提供。Vite 只构建前端，不执行这些函数。
+
+### 粒子背景迁移说明
+
+粒子画布使用 `display: block` 消除基线间隙造成的容器持续增高；粒子颜色迁移到 `paint.color`，原密度参数映射为新引擎的 `density.width` / `density.height`。这些调整影响前端布局与渲染，不改变 API 请求、认证或 CORS 契约。浏览器回归入口为 `npm run test:browser`，需要浏览器，可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定本机 Chromium；代理回归仍使用 `npm test` 中的本地模拟上游。
+
+## 地址、代理与环境变量
+
+### 开发与部署
+
+`npm run serve` 启动 Vite，绑定 `127.0.0.1`，默认端口为 5173，实际地址以终端输出为准。普通占用（`EADDRINUSE`）会自动递增端口，`--strictPort` 可禁用递增；权限拒绝（`EACCES`）会直接退出，需另选可用端口。PowerShell 指定端口推荐 `npm.cmd run serve -- --port 8088`，也可使用 `npm run serve "--" --port 8088`；省略分隔符或让 `npm.ps1` 消耗它，会使裸参数 `8088` 被 Vite 当作项目根目录，导致配置未加载和 404。
+
+开发配置将 `/api` 原路径代理到 `https://www.ecustcic.com`，设置 `changeOrigin: true`，没有路径重写，并通过 `ws: true` 转发 `/api` 下的 WebSocket 连接。这个代理会访问线上服务，携带有效认证的写请求可能修改线上数据。
+
+OAuth 回调使用服务端 `${SITE_URL}/api/auth/callback`，不因 Vite 代理自动改为本地地址；当前代理也没有 Cookie 域名或重定向地址改写。不能用“本地公开 API 可读取”推断本地 OAuth 登录已可用。需要调试本地函数或 OAuth 时，应单独配置函数运行环境、回调地址和服务端变量。
+
+`npm run preview` 只预览已有静态产物，不启动函数或提供本地函数数据。生产环境依赖 EdgeOne 的函数路由与 `edgeone.json` 的 SPA 回退。两个外部公告源和 AI Playground 默认直连第三方地址，不经过这个 `/api` 开发代理。
+
+### 主站构建变量
+
+| 名称 | 读取位置 | 默认值 / 行为 |
+|---|---|---|
+| `VUE_APP_AI_FEED_URL` | `src/api/externalFeed.js` | `https://ai.ecustcic.com/api/public/notices` |
+| `VUE_APP_CAMPUS_NOTICE_URL` | `src/api/campusNotice.js` | `https://news.bestzyq.cn/news.json` |
+| `import.meta.env.BASE_URL` | `src/router.js` | Vite 基路径，当前配置未覆盖，主站使用 `/` |
+| `import.meta.env.DEV` | 签到页 | 开发模式选择 `ws://`，其他模式选择 `wss://`；不代表本仓库已提供对应 WebSocket 服务 |
+
+`envPrefix: ['VITE_', 'VUE_APP_']` 保留旧变量名的暴露能力。代码读取方式为 `import.meta.env.VUE_APP_…`，没有浏览器端 `process.env` 兼容层，也没有把 `VITE_AI_FEED_URL` 自动映射为 `VUE_APP_AI_FEED_URL`。当前两个公告模块只读取表中的旧名称。
+
+可将公开配置放在根目录 `.env.local`；修改后重启开发服务器，生产配置修改后重新构建。`VITE_` 与 `VUE_APP_` 前缀都可能进入客户端产物，不能用于保存服务端密钥。
+
+### 函数运行时变量与绑定
+
+| 名称 | 用途与要求 |
+|---|---|
+| `OAUTH_STATE_SECRET` | 会话与短期管理令牌的签名密钥；缺失时 `/api/auth/*` 拒绝服务，AI 检测也返回配置错误；更换后旧会话与短期令牌失效 |
+| `SITE_URL` | 生产站点 HTTPS 地址，推荐无尾斜杠；用于 OAuth 回调、CORS 来源比对和删除图片前的引用校验回源 |
+| `BS_BASE_URL` | Blessing Skin 皮肤站地址 |
+| `BS_CLIENT_ID`、`BS_CLIENT_SECRET` | 皮肤站 OAuth 客户端凭据，仅配置在服务端 |
+| `BS_OAUTH_SCOPE` | 默认 `User.Read`；显式空字符串时发送空的 `scope=` |
+| `MACHINE_TOKEN` | 可选机器凭据，用于脚本访问管理接口；不由 `/api/auth/token` 下发给浏览器 |
+| `MAKERS_MODELS_KEY` | AI 检测必需的服务端上游密钥；缺失时检测接口返回 500 |
+| `activities_kv` | 平台 KV 命名空间绑定的全局变量，内容键为 `activities:list`；不是前端环境变量 |
+
+Blob 函数使用名为 `activity-covers` 的 store，只处理 `covers/` 前缀。服务端变量配置在 EdgeOne 函数环境中，不要加 `VITE_` / `VUE_APP_` 前缀。历史 `ADMIN_TOKEN` 不属于当前管理认证接口。
+
+## 认证、编码与 CORS
+
+| 调用类型 | 前端行为 | 服务端要求 |
+|---|---|---|
+| 登录会话 | `fetch` 使用 `credentials: 'include'` | `cic_session` Cookie；HttpOnly、SameSite=Lax、Path=/，生产 HTTPS 配置下带 Secure；有效期 7 天 |
+| 管理操作 | `Authorization: Bearer <token>` | 短期管理令牌，或服务端配置的 `MACHINE_TOKEN`；会话 Cookie 本身不能代替此请求头 |
+| 活动写入、AI 检测 | `Content-Type: application/json` | JSON 请求体 |
+| 图片上传 | `FormData`，由浏览器生成 multipart boundary | 文件字段 `file`；也支持 JSON `dataUrl` |
+| 两个公告源 | `GET`、`mode: 'cors'`、`credentials: 'omit'` | 无本站认证；上游需要允许浏览器跨域读取 |
+| AI Playground | 原生 `fetch`，用户填写 Key 时同时发送 Bearer 和 `x-api-key` | 第三方供应商认证与 CORS；不使用本站管理员令牌 |
+
+`src/main.js` 保留 `$ajax` 的 Axios 兼容行为：默认表单编码 `application/x-www-form-urlencoded;charset=UTF-8`，超时 15 秒；存在 Vuex token 时原样写入 `Authorization`，并按 `qs.stringify(..., { indices: false })` 序列化表单。`src/api/` 中的原生 `fetch` 不经过该拦截器。旧表单和签到等历史页面中的调用不意味着本仓库当前函数目录已包含对应后端实现。
+
+活动、图片、存储函数仅在 `Origin` 匹配 `SITE_URL` 时回显 CORS 来源，允许 `Content-Type, Authorization`；各自 `OPTIONS` 返回 204。AI 检测同样只匹配 `SITE_URL`，额外允许凭证，方法为 `POST, OPTIONS`、请求头为 `Content-Type`。认证函数未提供通用跨域 CORS 响应。不要将开发代理解释为放开服务端 CORS。
+
+多数本站 JSON 接口以 `ret: 0` 表示成功，以 `ret: 1`、`msg` 和 HTTP 状态表示失败；调用者应同时检查 HTTP 状态与 `ret`。OAuth 跳转、图片二进制以及部分配置错误不遵循 JSON 包装；上传成功的 `url/key` 位于顶层。
+
+## 登录与短期管理令牌
+
+实现：`src/api/adminAuth.js`、`cloud-functions/api/auth/[[action]].js`。以下均为 GET，无请求体。
+
+| 路径 | 查询字段与认证 | 响应示例 |
+|---|---|---|
+| `/api/auth/login` | 可选 `redirect`：站内绝对路径，如 `/admin`；无需预先登录 | `302`，`Location` 指向皮肤站授权地址，设置有效期 600 秒的 `cic_oauth_state` Cookie |
+| `/api/auth/callback` | OAuth 返回的 `code`、`state`；必须与临时 Cookie 校验一致 | `302`，设置 `cic_session`，`Location: /admin`（取决于合法 redirect） |
+| `/api/auth/me` | `cic_session` | `{"ret":0,"data":{"uid":1,"nickname":"示例用户","email":"user@example.com","avatar":"https://skin.example.com/avatar/1","isAdmin":true}}` |
+| `/api/auth/token` | `cic_session`；回源皮肤站确认 `permission >= 1` | `{"ret":0,"data":{"token":"adm.<payload>.<signature>","expiresIn":7200}}` |
+| `/api/auth/logout` | 不要求有效登录；清除会话 Cookie | `302`，`Location: /`，`cic_session` 的 `Max-Age=0` |
+
+`redirect` 缺省或不合法时跳转 `/user/info`，不能传站外 URL。`me/token` 未登录或会话过期返回 401，例如 `{"ret":1,"msg":"not_logged_in"}`；非管理员兑换令牌返回 403 和 `forbidden`。`token` 回源权限校验失败时返回 401 和 `session_expired`。
+
+管理令牌由服务端签发，有效期 7200 秒；`adminAuth.js` 只在内存缓存，缓存上限 30 分钟并提前 60 秒过期，页面刷新后重新兑换。不写入 localStorage / sessionStorage，不返回皮肤站 access_token。
+
+## 活动与快讯
+
+实现：`src/api/edgeActivities.js`、`edge-functions/api/activity/[action].js`。
+
+| 方法与路径 | 请求字段（无特别说明则为查询参数） | 认证 |
+|---|---|---|
+| `GET /api/activity/all` | `kind` 可选 `activity` / `news`；`limit` 为正数时向下取整并最多取 200 条；`includeHidden=1` 包含隐藏条目 | 默认公开；请求隐藏条目时必须有管理 Bearer |
+| `GET /api/activity/detail` | `id` 指定条目；读取隐藏条目还需 `includeHidden=1` | 普通内容公开；隐藏内容需管理 Bearer 且显式请求隐藏条目 |
+| `POST /api/activity/all` | JSON 字段见下表 | 管理 Bearer |
+| `DELETE /api/activity/detail` | 必填 `id`，无请求体 | 管理 Bearer |
+
+列表成功示例：
+
+```json
+{"ret":0,"data":{"activities":[{"id":1,"kind":"activity","title":"活动示例","date":"2026-12-04","author":"CIC","cover":"","summary":"活动摘要","content":"# 活动详情","link":"","hidden":false,"createdAt":"2026-12-04T00:00:00.000Z","updatedAt":"2026-12-04T00:00:00.000Z"}],"total":1,"hiddenIncluded":false}}
+```
+
+列表按日期倒序；`total` 是按类型筛选后、应用 `limit` 前的条数。未传有效正数 `limit` 时返回全部匹配条目。旧记录缺少 `kind` 时视为 `activity`，缺少 `link/hidden` 时视为空字符串 / false。
+
+| POST 字段 | 要求与行为 |
+|---|---|
+| `id` | 可选；匹配已有条目则更新，否则新建并由服务端生成 ID |
+| `title`、`date` | 必填；标题最长 200 字符；日期按字符串保存、最多 20 字符，调用方应使用 `YYYY-MM-DD` |
+| `kind` | `activity` 或 `news`；无有效值时更新保留原类型，新建默认 `activity` |
+| `author` | 可选，最多 60 字符，默认 `CIC` |
+| `summary`、`content` | 可选，分别最多 2000 / 200000 字符；正文为 Markdown |
+| `cover`、`link` | 可选，最多 500 字符；为空、HTTP(S) URL 或 `/` 开头的站内路径，禁止 `//` 协议相对地址及含反斜杠的站内路径 |
+| `hidden` | 建议布尔值；服务端也将 `"true"`、`1`、`"1"` 识别为 true |
+
+更新不是局部 PATCH；应发送完整编辑数据，省略的正文、摘要、封面等会被写为空值。`createdAt/updatedAt` 由服务端维护。
+
+请求示例：
+
+```json
+{"kind":"news","title":"快讯示例","date":"2026-12-04","author":"CIC","cover":"","summary":"摘要","content":"正文","link":"","hidden":false}
+```
+
+POST 与详情 GET 的成功结构均为 `{"ret":0,"data":{…完整条目…}}`，例如：
+
+```json
+{"ret":0,"data":{"id":1,"kind":"news","title":"快讯示例","date":"2026-12-04","author":"CIC","cover":"","summary":"摘要","content":"正文","link":"","hidden":false,"createdAt":"2026-12-04T00:00:00.000Z","updatedAt":"2026-12-04T00:00:00.000Z"}}
+```
+
+DELETE 成功为 `{"ret":0,"msg":"deleted"}`。无授权访问隐藏列表或管理写入返回 401；普通详情请求不会因仅附带 Bearer 就显示草稿，未匹配可见条目时返回 404。动态 JSON 设置 `Cache-Control: no-store`。
+
+## 图片与存储管理
+
+实现：`src/api/upload.js`、`src/api/storage.js`、`cloud-functions/api/activity-image.js`、`cloud-functions/api/storage.js`。
+
+| 方法与路径 | 认证 | 请求字段 |
+|---|---|---|
+| `POST /api/activity-image` | 管理 Bearer | multipart 字段 `file`，或 JSON `{"dataUrl":"data:image/png;base64,<图片内容>"}` |
+| `GET /api/activity-image` | 公开 | 查询参数 `key`，必须是合法 `covers/…` 键；无请求体 |
+| `GET /api/storage` | 管理 Bearer | 可选 `withSize=1`，无请求体 |
+| `DELETE /api/storage` | 管理 Bearer | 必填查询参数 `key`，只能删除 `covers/` 文件；无请求体 |
+
+上传只接受真实 JPEG / PNG / WebP / GIF，图片上限为 `500 * 1024` 字节；声明请求体超过 2 MiB 返回 413。前端允许选择最多 20 MiB 原图，并在上传前尝试压缩，GIF 保留原样；20 MiB 不是服务端上传额度。成功响应示例：
+
+```json
+{"ret":0,"url":"/api/activity-image?key=covers%2Fexample.jpg","key":"covers/example.jpg"}
+```
+
+图片 GET 成功返回二进制，例如 `HTTP 200`、`Content-Type: image/jpeg`，并带 `X-Content-Type-Options: nosniff`、`Cache-Control: public, max-age=31536000, immutable`；非法键返回 400，文件不存在返回 404，错误响应不缓存。
+
+存储 GET 最多列出 500 个条目；`withSize=1` 最多查询前 50 个文件的大小，其余或查询失败时 `size` 为 null。前端 `listBlobs()` 默认请求大小。响应示例：
+
+```json
+{"ret":0,"data":{"blobs":[{"key":"covers/example.jpg","size":1024}],"total":1,"truncated":false}}
+```
+
+DELETE 成功为 `{"ret":0,"msg":"deleted","data":{"key":"covers/example.jpg"}}`。服务端检查公开内容与草稿的封面、正文引用；被引用时返回 409，例如：
+
+```json
+{"ret":1,"msg":"该文件被 1 条内容引用，禁止删除","data":{"refs":[{"id":1,"title":"活动示例"}]}}
+```
+
+无法完成引用校验时返回 502 和 `引用校验失败，已取消删除`，不会据此前端状态直接放行。
+
+## AI 检测助手
+
+实现：`src/api/aiDetect.js`、`cloud-functions/api/ai-detect.js`。
+
+- 方法与路径：`POST /api/ai-detect`。
+- 认证：有效 `cic_session`，前端使用 `credentials: 'include'`；不以管理员 Bearer 代替登录。
+- JSON 字段：`text` 为必填字符串，去除首尾空白后不能为空且最多 5000 个 JavaScript 字符串长度单位；`isMerge` 可选，仅值为 false 时关闭合并段落，默认 true。请求体最多 64 KiB。
+
+请求示例：
+
+```json
+{"text":"这是需要检测的示例文本。","isMerge":false}
+```
+
+响应结构示例（数值仅为示意）：
+
+```json
+{"ret":0,"data":{"status":"success","softmaxConfidence":0.1,"ratioConfidence":0.1,"labelsRatio":{"human":1,"ai":0,"suspect":0},"segments":[{"text":"这是需要检测的示例文本。","label":0,"conf":0.1,"order":0,"position":[0,14]}],"usage":{"totalTokens":10,"makersTokens":10}}}
+```
+
+服务端将上游蛇形字段转为上述驼峰字段，标签 0 / 1 / 2 对应人工 / AI / 疑似 AI。未登录返回 401；参数错误 400；请求体过大 413；上游限流 429；上游故障或响应异常 502；超时 504。配置缺失先返回 500。服务端上游超时 25 秒，前端等待上限 30 秒；上游密钥仅留在服务端。
+
+## 外部公告源
+
+实现：`src/api/externalFeed.js`、`src/api/campusNotice.js`。以下均为公开 GET，无请求体、无本站认证，显式不携带 Cookie。示例为前端可解析的数据结构，不是本轮获取的实时数据。
+
+| 默认地址 | 可覆盖的构建变量 | 前端等待上限 |
+|---|---|---|
+| `https://ai.ecustcic.com/api/public/notices` | `VUE_APP_AI_FEED_URL` | 2500 ms |
+| `https://news.bestzyq.cn/news.json` | `VUE_APP_CAMPUS_NOTICE_URL` | 4000 ms |
+
+AI 公告源的响应必须包含 `items` 数组；有效条目需有标题、日期和 HTTP(S) `url`，`id/summary` 可选：
+
+```json
+{"items":[{"id":1,"title":"网关维护公告","date":"2026-12-04","summary":"维护说明","url":"https://ai.ecustcic.com/"}]}
+```
+
+校园通知兼容数组本体或 `items` 包装；标题与 HTTP(S) `link` 必需，`url` 可作为 `link` 的回退，日期与来源可空：
+
+```json
+{"items":[{"title":"校园通知示例","link":"https://www.ecust.edu.cn/","date":"2026-12-04","source":"学校"}]}
+```
+
+前端将日期归一化，校园通知按日期倒序，AI 公告交由调用页面合并排序。网络、超时、CORS 或格式解析失败均降级为空列表。替换上游地址时仍需由上游提供可用的 CORS 响应。
+
+## AI Playground 的直连边界
+
+实现：`src/api/aiPlayground.js`。默认 Base URL 为 `https://ai.ecustcic.com/api/v1`，由用户在页面中配置；配置和用户 API Key 可以保存在该浏览器的 localStorage，不属于 `adminAuth.js` 的内存令牌缓存。
+
+| 方法与默认路径 | 请求字段 | 认证与响应结构示例 |
+|---|---|---|
+| `GET https://ai.ecustcic.com/api/v1/models` | 无请求体 | 用户 Key（填写时发送 Bearer 与 `x-api-key`）；支持 `{"data":[{"id":"example-model"}]}`，也兼容 `models` 或数组本体 |
+| `POST https://ai.ecustcic.com/api/v1/chat/completions` | JSON：`model`、`messages`，启用流式时追加 `stream: true`，以及用户启用的采样参数 | 同上；非流式可解析 `{"choices":[{"message":{"content":"示例回答"}}]}` |
+
+普通模式请求体示例：
+
+```json
+{"model":"example-model","messages":[{"role":"user","content":"你好"}]}
+```
+
+流式模式读取 SSE，例如 `data: {"choices":[{"delta":{"content":"示例回答"}}]}`。自定义模式使用用户指定的完整 HTTP(S) URL 与请求体模板，不自动追加 `/chat/completions`；响应文本提取按配置执行。这里记录浏览器调用约定，供应商权限、模型可用性和跨域支持由目标服务决定。
+
+## 内容依据与验证边界
+
+构建与部署说明依据根目录 `package.json`、`vite.config.mjs`、`edgeone.json`、`.cnb.yml`、`docs/package.json`、`docs/.vuepress/config.js` 和 `scripts/`；接口说明依据各节列出的实际客户端与函数实现。
+
+命令与接口示例用于说明当前约定，不代表安装、lint、构建、主站 / 文档预览、登录或管理功能已通过验证；验证结论应以对应的实际执行记录为准。

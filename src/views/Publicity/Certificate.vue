@@ -195,6 +195,9 @@ export default {
       selectedTitle: "",
       certificateOrientation: "horizontal", // 默认选择横版证书
       isSubmitting: false,
+      disposed: false,
+      requestVersion: 0,
+      cancelRequest: null,
       certificateUrl: null,
       apiError: null
     };
@@ -211,6 +214,7 @@ export default {
     },
     
     submitForm() {
+      if (this.isSubmitting || this.disposed) return;
       // 表单验证
       if (!this.formData.name || !this.formData.descriptionTitle || 
           !this.formData.descriptionPrefix || !this.formData.descriptionSuffix ||
@@ -219,12 +223,16 @@ export default {
         return;
       }
       
+      const version = ++this.requestVersion;
+      const source = axios.CancelToken.source();
+      this.cancelRequest = () => source.cancel("证书生成已取消");
       this.isSubmitting = true;
       this.apiError = null;
       
       // 清理之前的URL对象（如果存在）
       if (this.certificateUrl) {
         URL.revokeObjectURL(this.certificateUrl);
+        this.certificateUrl = null;
       }
       
       // 获取当前日期并格式化为中文格式（年月日）
@@ -260,9 +268,11 @@ export default {
           'Content-Type': 'application/json',
           'OE-TEMPLATE-ID': templateId
         },
+        cancelToken: source.token,
         responseType: 'blob' // 设置响应类型为blob，用于接收二进制图片数据
       })
       .then(response => {
+        if (this.disposed || version !== this.requestVersion) return;
         // 处理返回的PNG图片数据
         const blob = new Blob([response.data], { type: 'image/png' });
         
@@ -270,16 +280,24 @@ export default {
         this.certificateUrl = URL.createObjectURL(blob);
       })
       .catch(error => {
+        if (this.disposed || version !== this.requestVersion || axios.isCancel(error)) return;
         console.error('证书生成失败:', error);
         this.apiError = '证书生成失败，请稍后重试';
         alert('证书生成失败，请稍后重试');
       })
       .finally(() => {
-        this.isSubmitting = false;
+        if (!this.disposed && version === this.requestVersion) {
+          this.isSubmitting = false;
+          this.cancelRequest = null;
+        }
       });
     },
     
     resetForm() {
+      this.requestVersion += 1;
+      if (this.cancelRequest) this.cancelRequest();
+      this.cancelRequest = null;
+      this.isSubmitting = false;
       // 清理之前的URL对象（如果存在）
       if (this.certificateUrl) {
         URL.revokeObjectURL(this.certificateUrl);
@@ -317,7 +335,9 @@ export default {
     }
   },
   
-  beforeDestroy() {
+  beforeUnmount() {
+    this.disposed = true;
+    if (this.cancelRequest) this.cancelRequest();
     // 组件销毁前清理URL对象，避免内存泄漏
     if (this.certificateUrl) {
       URL.revokeObjectURL(this.certificateUrl);

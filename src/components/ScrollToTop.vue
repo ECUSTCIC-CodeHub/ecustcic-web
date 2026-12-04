@@ -19,9 +19,10 @@ export default {
   },
   mounted() {
     // 监听滚动事件
-    window.addEventListener('scroll', this.handleScroll)
+    this.handleScroll()
+    window.addEventListener('scroll', this.handleScroll, { passive: true })
   },
-  beforeDestroy() {
+  beforeUnmount() {
     // 移除滚动事件监听
     window.removeEventListener('scroll', this.handleScroll)
   },

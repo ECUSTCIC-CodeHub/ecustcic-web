@@ -1,5 +1,5 @@
 <template>
-  <div id="app">
+  <div class="app-shell">
     <!-- 网页导航栏 -->
     <nav
       class="navbar navbar-expand-lg navbar-light bg-white navbar-transparent-light navbar-sticky"
@@ -253,7 +253,7 @@ body,
   padding: 0;
 }
 
-#app {
+.app-shell {
   font-family: "Avenir", Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -745,23 +745,28 @@ export default {
     return {
       head: null,
       bsUser: null,
-      checking: true
+      checking: true,
+      authController: null,
+      cleanupUi: null,
+      initMenus: null
     };
   },
   methods: {
     fetchBsUser: function() {
-      fetch('/api/auth/me')
+      const controller = new AbortController();
+      this.authController = controller;
+      fetch('/api/auth/me', { signal: controller.signal })
         .then(res => (res.ok ? res.json() : null))
         .then(data => {
-          if (data && data.ret === 0) {
+          if (!controller.signal.aborted && data && data.ret === 0) {
             this.bsUser = data.data;
           }
         })
         .catch(() => {
-          this.bsUser = null;
+          if (!controller.signal.aborted) this.bsUser = null;
         })
         .finally(() => {
-          this.checking = false;
+          if (!controller.signal.aborted) this.checking = false;
         });
     },
     logout: function() {
@@ -792,45 +797,71 @@ export default {
   },
   mounted: function() {
     this.fetchBsUser();
-
-    $('[data-toggle="popover"]').popover();
-    $('[data-toggle="popover"]')
-      .on("shown.bs.popover", function() {
-        $(this).popover("update");
+    const root = $(this.$el);
+    const popovers = root.find('[data-toggle="popover"]');
+    const popoverTips = new Set();
+    const timers = new Set();
+    const dropdowns = new Set();
+    popovers.popover()
+      .on('shown.bs.popover.cicApp', function() {
+        const trigger = $(this);
+        trigger.popover('update');
+        const instance = trigger.data('bs.popover');
+        if (!instance) return;
+        const tip = instance.getTipElement();
+        popoverTips.add(tip);
+        $(tip).off('.cicApp').on('mouseleave.cicApp', () => trigger.popover('hide'));
       })
-      .on("mouseenter", function() {
-        var that = this;
-        $(this).popover("show");
-        $(".popover").on("mouseleave", function() {
-          $(that).popover("hide");
-        });
+      .on('mouseenter.cicApp', function() {
+        $(this).popover('show');
       })
-      .on("mouseleave", function() {
-        var that = this;
-        setTimeout(function() {
-          if (!$(".popover:hover").length) {
-            $(that).popover("hide");
-          }
+      .on('mouseleave.cicApp', function() {
+        const trigger = $(this);
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          const instance = trigger.data('bs.popover');
+          if (instance && !$(instance.getTipElement()).is(':hover')) trigger.popover('hide');
         }, 500);
+        timers.add(timer);
       });
-
-    // navbar
-    $(document).on("scroll", function() {
-      if ($(document).scrollTop() > 120) {
-        $(".navbar-sticky").addClass("fixed-top");
-      } else {
-        $(".navbar-sticky").removeClass("fixed-top");
-      }
-    });
-    $("[data-dropdown-hover]").bootstrapDropdownHover();
-    $("[data-stop-propagation]").on("click", function(e) {
-      e.stopPropagation();
-    });
+    const updateNavbar = () => {
+      root.find('.navbar-sticky').toggleClass('fixed-top', $(document).scrollTop() > 120);
+    };
+    $(document).on('scroll.cicApp', updateNavbar);
+    updateNavbar();
+    const stops = root.find('[data-stop-propagation]');
+    stops.on('click.cicApp', e => e.stopPropagation());
+    this.initMenus = () => {
+      dropdowns.forEach(element => {
+        if (!element.isConnected) {
+          $(element).bootstrapDropdownHover('destroy');
+          dropdowns.delete(element);
+        }
+      });
+      root.find('[data-toggle="dropdown"]').each((index, element) => {
+        $(element).bootstrapDropdownHover();
+        dropdowns.add(element);
+      });
+    };
+    this.initMenus();
+    this.cleanupUi = () => {
+      timers.forEach(timer => clearTimeout(timer));
+      popoverTips.forEach(tip => $(tip).off('.cicApp'));
+      popovers.off('.cicApp').popover('dispose');
+      stops.off('.cicApp');
+      $(document).off('scroll.cicApp', updateNavbar);
+      dropdowns.forEach(element => $(element).bootstrapDropdownHover('destroy'));
+      this.initMenus = null;
+    };
+  },
+  beforeUnmount() {
+    if (this.authController) this.authController.abort();
+    if (this.cleanupUi) this.cleanupUi();
   },
   watch: {
-    token: function() {
-      this.$nextTick(function() {
-        $('[data-toggle="dropdown"]').bootstrapDropdownHover();
+    token() {
+      this.$nextTick(() => {
+        if (this.initMenus) this.initMenus();
       });
     }
   }

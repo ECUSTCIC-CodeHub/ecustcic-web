@@ -750,7 +750,7 @@ export default {
   transition: all 0.3s ease;
 }
 
-.toggle-fade-enter,
+.toggle-fade-enter-from,
 .toggle-fade-leave-to {
   opacity: 0;
 }

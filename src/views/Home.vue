@@ -353,8 +353,10 @@
 
 <script>
 import $ from "jquery";
-import { WOW } from "wowjs";
-import { setTimeout } from "timers";
+import { observeReveal } from "@/utils/scrollReveal";
+import techSlide from "@/assets/img/Home/bg-th1.png";
+import serviceSlide from "@/assets/img/Home/bg-th2.png";
+import esportsSlide from "@/assets/img/Home/bg-th3.png";
 import Carousel from "@/components/Carousel.vue";
 import { getActivities } from "@/api/edgeActivities";
 import { getAiNotices, mergeByDate } from "@/api/externalFeed";
@@ -367,20 +369,21 @@ export default {
   },
   data() {
     return {
-      buildTime: process.env.BUILD_TIME,
+      buildTime: __BUILD_TIME__,
+      stopReveal: null,
       slides: [
         {
-          img: require("@/assets/img/Home/bg-th1.png"),
+          img: techSlide,
           title: "",
           subTitle: "CIC Tech, More Than You Think"
         },
         {
-          img: require("@/assets/img/Home/bg-th2.png"),
+          img: serviceSlide,
           title: "",
           subTitle: "CIC Service, Waiting For Serving Everyone"
         },
         {
-          img: require("@/assets/img/Home/bg-th3.png"),
+          img: esportsSlide,
           title: "",
           subTitle: "ECUST E-Sports, Go Beyond the Game"
         }
@@ -457,16 +460,11 @@ export default {
       delay: 50
     });
 
-    // 滚动进入特效
-    new WOW({
-      animateClass: "animated",
-      offset: 100,
-      live: true,
-      mobile: false
-    }).init();
-    setTimeout(function() {
-      $(".wow").css("opacity", "1");
-    }, 100);
+    this.stopReveal = observeReveal(this.$el);
+  },
+  beforeUnmount() {
+    this.stopReveal?.();
+    $(this.$el).find(".tlt").textillate("stop");
   }
 };
 </script>

@@ -20,7 +20,7 @@
               :size="qrcode_width"
               :margin="10"
               :dotScale="1"
-              :callback="maxmize_qrcode"
+              @generated="maxmize_qrcode"
               ref="qrcode"
             ></vue-qr>
             <div class="text-muted image-popup" :data-mfp-src="qrcode">点击放大</div>
@@ -350,13 +350,14 @@
 
 <script>
 import $ from "jquery";
-import XLSX from "xlsx";
-import { Hash } from "crypto";
+import * as XLSX from "xlsx";
+import md5 from "blueimp-md5";
 import Identicon from "identicon.js";
 export default {
   name: "sign",
   data() {
     return {
+      pageActive: false,
       qrcode: null,
       qrcode_width: null,
       webSocket: null,
@@ -374,6 +375,10 @@ export default {
   methods: {
     windowResize: function() {
       this.$nextTick(function() {
+        if (!this.pageActive) return;
+        this.qrcode_width = Math.max(1, $(".scan-qrcode").innerWidth() - 100);
+        $(".scan-qrcode").height(this.qrcode_width + 100);
+        $(".scan-list").height(this.qrcode_width + 100);
         $(".footer").attr("style", "");
         $(".footer").removeAttr("style");
         if (
@@ -396,10 +401,11 @@ export default {
       captcha.show();
     },
     startWebsocket: function() {
+      if (!this.pageActive || this.webSocket) return;
       if ("WebSocket" in window) {
         console.log("Start Websocket...");
         var protol =
-          process.env.NODE_ENV === "development" ? "ws://" : "wss://";
+          import.meta.env.DEV ? "ws://" : "wss://";
         this.webSocket = new WebSocket(
           protol + window.location.host + "/api/others/sign/websocket"
         );
@@ -412,19 +418,23 @@ export default {
       }
     },
     closeWebsocket: function() {
-      this.webSocket.close();
+      const socket = this.webSocket;
+      this.ws_close();
+      if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
     },
     ws_open: function() {
+      if (!this.pageActive || !this.webSocket) return;
       console.log("Websocket connection success.");
       // Web Socket PING/PONG
       if (this.ping_id) {
-        this.ping_id = null;
         window.clearInterval(this.ping_id);
+        this.ping_id = null;
       }
       this.ping_id = setInterval(this.ws_ping, 30000);
       this.scanedUsers = [];
     },
     ws_message: function(event) {
+      if (!this.pageActive || !this.webSocket) return;
       if (event.data === "pong") return;
       console.log(event);
       if (this.loading && !this.scanID) {
@@ -432,8 +442,8 @@ export default {
 
         // 动态刷新二维码
         if (this.qrcode_id) {
-          this.qrcode_id = null;
           window.clearInterval(this.qrcode_id);
+          this.qrcode_id = null;
         }
         this.change_qrcode();
         this.qrcode_id = setInterval(this.change_qrcode, 5000);
@@ -441,8 +451,12 @@ export default {
         // 准备完成
         this.loading = false;
       } else {
-        var data = JSON.parse(event.data);
-        this.append_child(data.name);
+        try {
+          const data = JSON.parse(event.data);
+          if (data && typeof data.name === "string") this.append_child(data.name);
+        } catch (error) {
+          console.error("签到消息格式错误", error);
+        }
       }
     },
     ws_close: function() {
@@ -455,8 +469,15 @@ export default {
         window.clearInterval(this.ping_id);
         this.ping_id = null;
       }
+      if (this.webSocket) {
+        this.webSocket.onopen = null;
+        this.webSocket.onmessage = null;
+        this.webSocket.onclose = null;
+      }
       this.webSocket = null;
       this.loading = true;
+      this.paused = false;
+      $("#pause").text("暂停");
       this.loaded = false;
       this.scanURL = null;
       this.scanID = null;
@@ -476,7 +497,9 @@ export default {
       $("#end").removeAttr("style");
     },
     ws_ping: function() {
-      this.webSocket.send("ping");
+      if (this.webSocket && this.webSocket.readyState === WebSocket.OPEN) {
+        this.webSocket.send("ping");
+      }
     },
     change_interface: function() {
       $("#start").css("display", "none");
@@ -489,6 +512,7 @@ export default {
       $("#end").css("display", "inline-block");
       $("#pause").css("display", "inline-block");
       $("#export").css("display", "inline-block");
+      this.windowResize();
     },
     pauseSign: function() {
       this.paused = !this.paused;
@@ -506,6 +530,7 @@ export default {
       this.scanURL = href + "scan_id=" + this.scanID + "&time=" + time;
     },
     maxmize_qrcode: function(data) {
+      if (!this.pageActive || !this.webSocket || this.loading) return;
       this.loaded = true;
       this.qrcode = data;
       if (this.popup) {
@@ -525,9 +550,10 @@ export default {
         name
       )}" class="card-img-top" alt style="width: 50px; margin: 0 auto;">
       <div class="card-body" style="padding: 0; margin-top: 15px;">
-        <h5 class="card-title">${name}</h5>
+        <h5 class="card-title"></h5>
       </div>
       `);
+      card.find(".card-title").text(name);
       scan_list.prepend(card);
     },
     remove_child: function() {
@@ -535,10 +561,8 @@ export default {
       scan_list.empty();
     },
     construct_head: function(name) {
-      let hash = Hash("md5");
-      hash.update(name);
-      let head = new Identicon(hash.digest("hex"), 50).toString();
-      return "data:image/png+xml;base64," + head;
+      const head = new Identicon(md5(name), 50).toString();
+      return "data:image/png;base64," + head;
     },
     exportExcel: function() {
       var data = [["姓名"]];
@@ -552,21 +576,13 @@ export default {
     }
   },
   mounted() {
+    this.pageActive = true;
     $(".navbar").css("position", "relative");
     this.windowResize();
 
     var that = this;
-    that.qrcode_width = $(".scan-qrcode").innerWidth() - 100;
-    $(".scan-qrcode").height(that.qrcode_width + 100);
-    $(".scan-list").height(that.qrcode_width + 100);
-
-    // 动态改变二维码大小
-    window.onresize = function() {
-      that.qrcode_width = $(".scan-qrcode").innerWidth() - 100;
-      $(".scan-qrcode").height(that.qrcode_width + 100);
-      $(".scan-list").height(that.qrcode_width + 100);
-      this.windowResize();
-    };
+    window.addEventListener("resize", this.windowResize);
+    window.addEventListener("beforeunload", this.closeWebsocket);
 
     // TODO: Support Qrcode Size Zooming
     // magnific-popup
@@ -601,21 +617,23 @@ export default {
     // 加载模型
     // eslint-disable-next-line
     $.getScript("/live2d/js/live2d.js", function(response, status) {
+      if (!that.pageActive) return;
       // eslint-disable-next-line
       $.getScript("/live2d/js/message.js", function(response, status) {
+        if (!that.pageActive) return;
         // eslint-disable-next-line
         loadlive2d("live2d", "/live2d/model/Pio/model.json");
       });
     });
 
-    // 确保websocket关闭
-    window.onbeforeunload = function() {
-      if (that.webSocket) {
-        that.closeWebsocket();
-      }
-    };
   },
-  destroyed: function() {
+  beforeUnmount() {
+    this.pageActive = false;
+    window.removeEventListener("resize", this.windowResize);
+    window.removeEventListener("beforeunload", this.closeWebsocket);
+    this.closeWebsocket();
+    if (this.popup) $.magnificPopup.close();
+    $(this.$el).find(".image-popup").off(".magnificPopup");
     $(".navbar").attr("style", "");
     $(".navbar").removeAttr("style");
     $(".footer").attr("style", "");

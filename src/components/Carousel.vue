@@ -9,19 +9,18 @@
     >
       <!-- 底部导航 -->
       <ol class="carousel-indicators">
-        <template v-for="(item, index) in this.slideObjects">
+        <template v-for="(item, index) in slideObjects" :key="index">
           <li
             :class="{active: index == 0}"
             data-target="#carouselCaptions"
             :data-slide-to="index"
-            :key="index"
           ></li>
         </template>
       </ol>
       <!-- 滚动图片 -->
       <div class="carousel-inner">
-        <template v-for="(item, index) in this.slideObjects">
-          <div class="carousel-item" :class="{active: index == 0}" :key="index">
+        <template v-for="(item, index) in slideObjects" :key="index">
+          <div class="carousel-item" :class="{active: index == 0}">
             <img :src="item.img" class="d-block w-100" :alt="item.title" />
             <div class="carousel-caption d-none d-md-block">
               <h3>{{ item.title }}</h3>
@@ -101,6 +100,12 @@ export default {
         return [];
       }
     }
+  },
+  mounted() {
+    $(this.$el).find('.carousel').carousel({ interval: 4500, pause: false });
+  },
+  beforeUnmount() {
+    $(this.$el).find('.carousel').carousel('dispose');
   },
   computed: {
     slideObjects: function() {

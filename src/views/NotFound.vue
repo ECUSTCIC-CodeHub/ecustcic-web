@@ -53,15 +53,40 @@ import $ from "jquery";
 /* eslint-disable */
 export default {
   name: "NotFound",
+  data() {
+    return { cleanupAnimation: null };
+  },
   mounted() {
-    $(".footer").css({"display": "none"})
-    var notFound = $(".notFound");
+    const cleanups = [];
+    const pendingImages = new Set();
+    let active = true;
+    const footerStyles = $('.footer').toArray().map(element => ({
+      element,
+      display: element.style.getPropertyValue('display'),
+      priority: element.style.getPropertyPriority('display')
+    }));
+    footerStyles.forEach(({ element }) => element.style.setProperty('display', 'none'));
+    this.cleanupAnimation = () => {
+      active = false;
+      cleanups.forEach(cleanup => cleanup());
+      pendingImages.forEach(image => {
+        image.onload = null;
+        image.onerror = null;
+        image.src = '';
+      });
+      pendingImages.clear();
+      footerStyles.forEach(({ element, display, priority }) => {
+        if (display) element.style.setProperty('display', display, priority);
+        else element.style.removeProperty('display');
+      });
+    };
+    var notFound = $(this.$el);
     var S = {
       init: function() {
         var action = window.location.href,
           i = action.indexOf("?a=");
 
-        S.Drawing.init(".canvas");
+        S.Drawing.init(notFound[0].querySelector(".canvas"));
         notFound.addClass("notFound--ready");
 
         if (i !== -1) {
@@ -77,34 +102,32 @@ export default {
     };
 
     S.Drawing = (function() {
-      var canvas, context, renderFn;
-      var requestFrame =
-        window.requestAnimationFrame ||
-        window.webkitRequestAnimationFrame ||
-        window.mozRequestAnimationFrame ||
-        window.oRequestAnimationFrame ||
-        window.msRequestAnimationFrame ||
-        function(callback) {
-          window.setTimeout(callback, 1000 / 60);
-        };
+      var canvas, context, renderFn, frameId;
+      const requestFrame = window.requestAnimationFrame
+        ? callback => window.requestAnimationFrame(callback)
+        : callback => window.setTimeout(callback, 1000 / 60);
+      const cancelFrame = window.requestAnimationFrame
+        ? id => window.cancelAnimationFrame(id)
+        : id => window.clearTimeout(id);
+      cleanups.push(() => cancelFrame(frameId));
 
       return {
         init: function(el) {
-          canvas = document.querySelector(el);
+          canvas = el;
           context = canvas.getContext("2d");
           this.adjustCanvas();
 
-          window.addEventListener("resize", function(e) {
-            S.Drawing.adjustCanvas();
-          });
+          const resize = () => S.Drawing.adjustCanvas();
+          window.addEventListener('resize', resize);
+          cleanups.push(() => window.removeEventListener('resize', resize));
         },
 
         loop: function(fn) {
-          this.adjustCanvas();
+          if (!active) return;
           renderFn = !renderFn ? fn : renderFn;
           this.clearFrame();
           renderFn();
-          requestFrame.call(window, this.loop.bind(this));
+          frameId = requestFrame(this.loop.bind(this));
         },
 
         adjustCanvas: function() {
@@ -135,7 +158,7 @@ export default {
     })();
 
     S.UI = (function() {
-      var canvas = document.querySelector(".canvas"),
+      var canvas = notFound[0].querySelector(".canvas"),
         interval,
         isTouch = false, //('ontouchstart' in window || navigator.msMaxTouchPoints),
         currentAction,
@@ -145,6 +168,8 @@ export default {
         firstAction = true,
         sequence = [],
         cmd = "#";
+
+      cleanups.push(() => clearInterval(interval));
 
       function formatTime(date) {
         var h = date.getHours(),
@@ -504,6 +529,7 @@ export default {
       function init() {
         fit();
         window.addEventListener("resize", fit);
+        cleanups.push(() => window.removeEventListener("resize", fit));
       }
 
       // Init
@@ -514,13 +540,18 @@ export default {
           var image = new Image(),
             a = S.Drawing.getArea();
 
+          pendingImages.add(image);
           image.onload = function() {
+            pendingImages.delete(image);
+            if (!active) return;
             shapeContext.clearRect(0, 0, shapeCanvas.width, shapeCanvas.height);
             shapeContext.drawImage(this, 0, 0, a.h * 0.6, a.h * 0.6);
             callback(processCanvas());
           };
 
           image.onerror = function() {
+            pendingImages.delete(image);
+            if (!active) return;
             callback(S.ShapeBuilder.letter("What?"));
           };
 
@@ -706,9 +737,8 @@ export default {
 
     S.init();
   },
-  destroyed() {
-    $(".footer").attr("style", "");
-    $(".footer").removeAttr("style");
+  beforeUnmount() {
+    if (this.cleanupAnimation) this.cleanupAnimation();
   }
 };
 </script>

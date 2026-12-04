@@ -92,6 +92,7 @@ import CodeBlock from './CodeBlock.vue';
 
 export default {
   name: 'debug-panel',
+  emits: ['maximize', 'copy'],
   components: { CodeBlock },
   props: {
     previewPayload: { type: Object, default: null },
@@ -143,7 +144,7 @@ export default {
       });
     }
   },
-  beforeDestroy() {
+  beforeUnmount() {
     document.removeEventListener('keydown', this.onKeydown);
     this.lockPageScroll(false);
     // 销毁时补发一次退出事件，避免父级的定位类残留
@@ -241,7 +242,7 @@ export default {
   }
 }
 
-.debug-panel.maximized .dbg-event ::v-deep .code-pre {
+.debug-panel.maximized .dbg-event :deep(.code-pre){
   max-height: none;
 }
 

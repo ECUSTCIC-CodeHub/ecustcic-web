@@ -15,21 +15,25 @@ export default {
   },
   data() {
     return {
+      disposed: false,
       copied: false,
       timer: null
     };
   },
-  beforeDestroy() {
+  beforeUnmount() {
+    this.disposed = true;
     if (this.timer) clearTimeout(this.timer);
   },
   methods: {
     copy() {
       const done = () => {
+        if (this.disposed) return;
         this.copied = true;
         if (this.timer) clearTimeout(this.timer);
         this.timer = setTimeout(() => { this.copied = false; }, 1500);
       };
       const fallback = () => {
+        if (this.disposed) return;
         const ta = document.createElement('textarea');
         ta.value = this.code;
         ta.style.position = 'fixed';

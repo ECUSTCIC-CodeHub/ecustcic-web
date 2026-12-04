@@ -63,6 +63,7 @@ let rowSeq = 0;
 
 export default {
   name: 'image-urls-panel',
+  emits: ['toggle', 'change'],
   props: {
     enabled: { type: Boolean, default: false },
     images: { type: Array, default: () => [] }
@@ -75,6 +76,7 @@ export default {
   watch: {
     images: {
       immediate: true,
+      deep: true,
       handler(list) {
         // 外部列表与内部编辑行保持同步，尾部保留一条空行便于继续输入
         const external = (list || []).map(item => String(item || ''));

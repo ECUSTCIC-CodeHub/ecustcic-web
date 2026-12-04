@@ -1,10 +1,11 @@
+const path = require('path')
 const { siteUrl, base } = require('../../scripts/site-config')
 
 module.exports = {
   base,
   title: 'CIC 指南',
   description: '华理计算机信息交流协会资料库',
-  dest: 'dist/tech/',
+  dest: path.resolve(__dirname, '../../dist/tech'),
 
   locales: {
     '/': {

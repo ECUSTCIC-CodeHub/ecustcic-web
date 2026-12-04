@@ -206,6 +206,7 @@ export default {
   },
   data() {
     return {
+      pageActive: false,
       modalText: "",
       general: {
         image: "",
@@ -221,6 +222,7 @@ export default {
   methods: {
     windowResize: function() {
       this.$nextTick(function() {
+        if (!this.pageActive) return;
         $(".footer").attr("style", "");
         $(".footer").removeAttr("style");
         if (
@@ -328,12 +330,15 @@ export default {
     }
   },
   mounted() {
+    this.pageActive = true;
     $(".navbar").css("position", "relative");
     this.windowResize();
-    window.onresize = this.windowResize;
+    window.addEventListener("resize", this.windowResize);
     $(`#${this.$route.query.tab}-tab`).tab("show");
   },
-  destroyed() {
+  beforeUnmount() {
+    this.pageActive = false;
+    window.removeEventListener("resize", this.windowResize);
     $(".navbar").attr("style", "");
     $(".navbar").removeAttr("style");
     $(".footer").attr("style", "");

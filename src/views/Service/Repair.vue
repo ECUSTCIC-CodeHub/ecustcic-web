@@ -1,7 +1,7 @@
 <template>
   <div class="repair container px-5 pt-3 pb-5">
     <AnimWords text="故障报修" :animation="false" fontSize="3rem" />
-    <form>
+    <form novalidate @submit.prevent="formValidate(commitRepair)">
       <h3 class="mt-3 mb-3">问题</h3>
       <div class="form-group row">
         <div class="col-md-2 offset-md-2">
@@ -19,8 +19,10 @@
             placeholder="姓名"
             @blur="check('name')"
             v-model="name"
-            v-validate="'required|max:20'"
+            :class="fieldClass('name')"
+            @input="check('name')"
           />
+          <div v-if="checked.name && errors.name" class="invalid-feedback" role="alert">{{ errors.name }}</div>
         </div>
       </div>
       <div class="form-group row">
@@ -38,11 +40,13 @@
             class="form-control"
             placeholder="学号"
             v-model="studentNumber"
+            :class="fieldClass('studentNumber')"
+            @input="check('studentNumber')"
             @blur="check('studentNumber')"
-            v-validate
             required
             pattern="^1[0-9]{7}$"
           />
+          <div v-if="checked.studentNumber && errors.studentNumber" class="invalid-feedback" role="alert">{{ errors.studentNumber }}</div>
         </div>
       </div>
       <div class="form-group row">
@@ -58,8 +62,10 @@
             placeholder="电脑型号"
             @blur="check('computer')"
             v-model="computer"
-            v-validate="'max:20'"
+            :class="fieldClass('computer')"
+            @input="check('computer')"
           />
+          <div v-if="checked.computer && errors.computer" class="invalid-feedback" role="alert">{{ errors.computer }}</div>
         </div>
       </div>
       <!-- <div class="row">
@@ -77,8 +83,10 @@
             rows="3"
             @blur="check('description')"
             v-model="description"
-            v-validate="'required|max:200'"
+            :class="fieldClass('description')"
+            @input="check('description')"
           />
+          <div v-if="checked.description && errors.description" class="invalid-feedback" role="alert">{{ errors.description }}</div>
         </div>
       </div>
       <h3 class="mb-3">
@@ -98,9 +106,11 @@
             placeholder="手机号"
             @blur="checkContact"
             v-model="mobilephone"
-            v-validate
+            :class="fieldClass('mobilephone')"
+            @input="checkContact"
             pattern="^1[0-9]{10}$"
           />
+          <div v-if="checked.mobilephone && errors.mobilephone" class="invalid-feedback" role="alert">{{ errors.mobilephone }}</div>
         </div>
       </div>
       <div class="form-group row mb-5">
@@ -116,17 +126,18 @@
             placeholder="QQ号"
             @blur="checkContact"
             v-model="qqNumber"
-            v-validate
+            :class="fieldClass('qqNumber')"
+            @input="checkContact"
             pattern="^[1-9][0-9]{4,11}$"
           />
+          <div v-if="checked.qqNumber && errors.qqNumber" class="invalid-feedback" role="alert">{{ errors.qqNumber }}</div>
         </div>
       </div>
       <div class="row">
         <div class="col-md-6 offset-md-3">
           <button
-            type="button"
+            type="submit"
             class="btn btn-primary btn-lg btn-block"
-            @click="formValidate(commitRepair)"
           >确认提交</button>
         </div>
       </div>
@@ -149,6 +160,7 @@
 import $ from "jquery";
 import Modal from "@/components/Modal.vue";
 import AnimWords from "@/components/AnimWords.vue";
+import { fieldClass, validateRepairForm } from "@/utils/formValidation.mjs";
 export default {
   name: "repair",
   components: {
@@ -163,54 +175,46 @@ export default {
       description: "",
       mobilephone: "",
       qqNumber: "",
+      checked: {
+        name: false,
+        studentNumber: false,
+        computer: false,
+        description: false,
+        mobilephone: false,
+        qqNumber: false
+      },
+      pageActive: false,
 
       errorText: "服务似乎暂时不可用呢!"
     };
   },
+  computed: {
+    errors() {
+      return validateRepairForm(this);
+    }
+  },
   methods: {
-    check: function(name) {
-      var target = $(`[name="${name}"]`);
-      target.removeClass("is-valid");
-      target.removeClass("is-invalid");
-      target.addClass(
-        !this[name] | this.errors.has(name) ? "is-invalid" : "is-valid"
-      );
+    fieldClass(name) {
+      return fieldClass(this.errors, this.checked, name);
     },
-    checkContact: function() {
-      $("#mobilephone").removeClass("is-valid");
-      $("#mobilephone").removeClass("is-invalid");
-      $("#qqNumber").removeClass("is-valid");
-      $("#qqNumber").removeClass("is-invalid");
-      if (!$("#mobilephone").val() && !$("#qqNumber").val()) {
-        $("#mobilephone").addClass("is-invalid");
-        $("#qqNumber").addClass("is-invalid");
-      } else if (this.errors.has("mobilephone")) {
-        $("#mobilephone").addClass("is-invalid");
-      } else if (this.errors.has("qqNumber")) {
-        $("#qqNumber").addClass("is-invalid");
-      } else {
-        $("#mobilephone").addClass("is-valid");
-        $("#qqNumber").addClass("is-valid");
-        return true;
-      }
-      return false;
+    check(name) {
+      this.checked[name] = true;
     },
-    checkAll: function() {
-      var targets = ["name", "studentNumber", "description"];
-      for (var index in targets) {
-        this.check(targets[index]);
-      }
-      if (!this.checkContact()) return;
+    checkContact() {
+      this.check("mobilephone");
+      this.check("qqNumber");
     },
-    formValidate: function(callback) {
-      this.checkAll();
-      this.$validator.validateAll().then(result => {
-        if (result) {
-          // eslint-disable-next-line
-          var captcha = new TencentCaptcha(this.globals.TencentAPPID, callback);
-          captcha.show();
-        }
+    checkAll() {
+      Object.keys(this.checked).forEach(name => this.check(name));
+      return Object.keys(this.errors).length === 0;
+    },
+    formValidate(callback) {
+      if (!this.checkAll()) return;
+      // eslint-disable-next-line no-undef
+      const captcha = new TencentCaptcha(this.globals.TencentAPPID, res => {
+        if (this.pageActive && this.checkAll()) callback(res);
       });
+      captcha.show();
     },
     commitRepair: function(res) {
       if (res.ret === 0) {
@@ -226,6 +230,7 @@ export default {
             randstr: res.randstr
           })
           .then(res => {
+            if (!this.pageActive) return;
             if (res.data.ret === 0) {
               $("#SuccessModal").modal("show");
             } else {
@@ -234,6 +239,7 @@ export default {
             }
           })
           .catch(error => {
+            if (!this.pageActive) return;
             console.log(error);
             this.errorText = "服务似乎暂时不可用呢!";
             $("#ErrorModal").modal("show");
@@ -242,6 +248,7 @@ export default {
     },
     windowResize: function() {
       this.$nextTick(function() {
+        if (!this.pageActive) return;
         $(".footer").attr("style", "");
         $(".footer").removeAttr("style");
         if (
@@ -257,11 +264,14 @@ export default {
     }
   },
   mounted() {
+    this.pageActive = true;
     $(".navbar").css("position", "relative");
     this.windowResize();
-    window.onresize = this.windowResize;
+    window.addEventListener("resize", this.windowResize);
   },
-  destroyed() {
+  beforeUnmount() {
+    this.pageActive = false;
+    window.removeEventListener("resize", this.windowResize);
     $(".navbar").attr("style", "");
     $(".navbar").removeAttr("style");
     $(".footer").attr("style", "");

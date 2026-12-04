@@ -4,7 +4,7 @@
 // 约定：GET、CORS 允许 *，无需服务端转发。
 
 const DEFAULT_FEED = 'https://news.bestzyq.cn/news.json';
-const FEED_URL = process.env.VUE_APP_CAMPUS_NOTICE_URL || DEFAULT_FEED;
+const FEED_URL = import.meta.env.VUE_APP_CAMPUS_NOTICE_URL || DEFAULT_FEED;
 const TIMEOUT = 4000; // 外部内容属于增强项，不能拖慢首页
 
 function normalizeDate(value) {

@@ -44,7 +44,7 @@
           <template v-else>
             <mavon-editor
               v-if="activity.content"
-              v-model="activity.content"
+              :model-value="activity.content"
               :boxShadow="config.boxShadow"
               :previewBackground="config.previewBackground"
               :subfield="config.subfield"

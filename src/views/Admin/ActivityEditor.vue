@@ -61,7 +61,7 @@
           :shortCut="false"
           :ishljs="false"
           class="md-editor"
-          @imgAdd="onImgAdd"
+          @img-add="onImgAdd"
           @save="onEditorSave"
         ></mavon-editor>
 
@@ -165,6 +165,8 @@ export default {
   },
   data() {
     return {
+      disposed: false,
+      loadEpoch: 0,
       form: emptyForm(this.kind),
       token: '',
       loading: true,
@@ -201,9 +203,6 @@ export default {
     'form.content'() {
       this.markDirty();
     },
-    '$route.params.id'() {
-      this.reload();
-    },
     '$route.path'() {
       this.reload();
     }
@@ -214,8 +213,13 @@ export default {
   mounted() {
     window.addEventListener('keydown', this.onKeydown);
   },
-  beforeDestroy() {
-    if (this.draftTimer) clearTimeout(this.draftTimer);
+  beforeUnmount() {
+    this.disposed = true;
+    this.loadEpoch += 1;
+    if (this.draftTimer) {
+      clearTimeout(this.draftTimer);
+      if (this.dirty && !this.justSaved) this.saveDraft();
+    }
     window.removeEventListener('keydown', this.onKeydown);
   },
   beforeRouteLeave(to, from, next) {
@@ -232,6 +236,10 @@ export default {
       }
     },
     async reload() {
+      const epoch = ++this.loadEpoch;
+      if (this.draftTimer) clearTimeout(this.draftTimer);
+      this.draftTimer = null;
+      this.uploadingCount = 0;
       this.loading = true;
       this.loadError = '';
       this.dirty = false;
@@ -240,8 +248,11 @@ export default {
       this.form = emptyForm(this.kind);
 
       try {
-        this.token = await getAdminToken();
+        const token = await getAdminToken();
+        if (this.disposed || epoch !== this.loadEpoch) return;
+        this.token = token;
       } catch (e) {
+        if (this.disposed || epoch !== this.loadEpoch) return;
         this.loadError = e.message || '无法获取管理凭证';
         this.loading = false;
         return;
@@ -250,12 +261,14 @@ export default {
       if (this.isEdit) {
         try {
           const data = await getActivityDetail(this.id, { token: this.token, includeHidden: true });
+          if (this.disposed || epoch !== this.loadEpoch) return;
           this.form = {
             ...emptyForm(this.kind),
             ...data,
             kind: this.kind
           };
         } catch (e) {
+          if (this.disposed || epoch !== this.loadEpoch) return;
           this.loadError = e.status === 404 ? '内容不存在或已被删除' : (e.message || '加载失败');
           this.loading = false;
           return;
@@ -263,7 +276,8 @@ export default {
       }
 
       this.readDraft();
-      this.loading = false;
+      await this.$nextTick();
+      if (!this.disposed && epoch === this.loadEpoch) this.loading = false;
     },
     readDraft() {
       let raw = null;
@@ -304,9 +318,14 @@ export default {
       this.draftTip = false;
     },
     markDirty() {
+      if (this.disposed || this.loading) return;
       this.dirty = true;
+      this.justSaved = false;
       if (this.draftTimer) clearTimeout(this.draftTimer);
-      this.draftTimer = setTimeout(() => this.saveDraft(), 800);
+      this.draftTimer = setTimeout(() => {
+        this.draftTimer = null;
+        this.saveDraft();
+      }, 800);
     },
     saveDraft() {
       try {
@@ -319,6 +338,8 @@ export default {
       }
     },
     clearDraft() {
+      if (this.draftTimer) clearTimeout(this.draftTimer);
+      this.draftTimer = null;
       try {
         localStorage.removeItem(this.draftKey);
       } catch (e) {
@@ -327,7 +348,8 @@ export default {
       this.draft = null;
       this.draftTip = false;
     },
-    onEditorSave() {
+    onEditorSave(value) {
+      this.form.content = value;
       this.save();
     },
     // 前台预览当前编辑内容（未保存的草稿）：写入 localStorage 后在新标签打开，
@@ -358,18 +380,27 @@ export default {
       window.open(href, '_blank');
     },
     async onImgAdd(pos, file) {
+      const editor = this.$refs.md;
+      const epoch = this.loadEpoch;
+      const isCurrent = () => !this.disposed && epoch === this.loadEpoch && this.$refs.md === editor;
+      if (!editor || !isCurrent()) return;
       this.uploadingCount += 1;
       try {
-        const url = await uploadImage(file, await getAdminToken());
-        this.$refs.md.$img2Url(pos, url);
+        const token = await getAdminToken();
+        if (!isCurrent()) return;
+        const url = await uploadImage(file, token);
+        if (!isCurrent()) return;
+        editor.$img2Url(pos, url);
+        await this.$nextTick();
         this.markDirty();
       } catch (e) {
-        if (e.message && e.message.indexOf('凭证') >= 0) clearAdminToken();
+        if (!isCurrent()) return;
+        if (e.status === 401 || (e.message && e.message.indexOf('凭证') >= 0)) clearAdminToken();
         alert('图片上传失败: ' + (e.message || '未知错误'));
-        // 移除插入的占位图片标记
-        this.$refs.md.$img2Url(pos, '');
+        editor.$img2Url(pos, '');
+      } finally {
+        if (!this.disposed && epoch === this.loadEpoch) this.uploadingCount -= 1;
       }
-      this.uploadingCount -= 1;
     },
     validate() {
       if (!this.form.title) {
@@ -387,7 +418,12 @@ export default {
       return true;
     },
     async save() {
-      if (this.saving || !this.validate()) return;
+      if (this.disposed || this.loading || this.saving) return;
+      if (this.uploadingCount > 0) {
+        alert('图片还在上传，请稍候再保存');
+        return;
+      }
+      if (!this.validate()) return;
       this.saving = true;
       try {
         const payload = {
@@ -500,12 +536,12 @@ export default {
   font-weight: 600;
 }
 
-.md-editor >>> .v-note-wrapper {
+.md-editor :deep(.v-note-wrapper){
   z-index: 1;
   min-height: 520px;
 }
 
-.md-editor >>> .v-note-panel {
+.md-editor :deep(.v-note-panel){
   box-shadow: none;
   border: 1px solid var(--line, #e5e7eb);
   border-radius: var(--radius-sm, 8px);

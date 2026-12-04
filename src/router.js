@@ -1,5 +1,5 @@
-import Vue from "vue";
-import Router from "vue-router";
+import { createRouter, createWebHistory } from "vue-router";
+import cookies from "vue-cookies";
 
 // 主页
 import Home from "@/views/Home.vue";
@@ -61,17 +61,13 @@ import Info from "@/views/User/Info.vue";
 // 404 Not Found
 import NotFound from "@/views/NotFound.vue";
 
-Vue.use(Router);
-
-const router = new Router({
-  mode: "history",
-  // base: process.env.BASE_URL,
-  base: "/",
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
   linkActiveClass: "active",
   linkExactActiveClass: "exact-active",
   scrollBehavior() {
     // 始终滚动到顶部
-    return { x: 0, y: 0 }
+    return { left: 0, top: 0 }
   },
   routes: [
     // 主页
@@ -381,7 +377,7 @@ const router = new Router({
     // },
     // 404 not found
     {
-      path: "*",
+      path: "/:pathMatch(.*)*",
       name: "NotFound",
       component: NotFound,
       meta: {
@@ -391,39 +387,22 @@ const router = new Router({
   ]
 });
 
-// router登录控制
-router.beforeEach((to, from, next) => {
-  if (to.meta.title) {
-    document.title = to.meta.title;
-  }
-  if (to.matched.some(record => record.meta.requireAuth)) {
-    // 判断当前的token是否存在
-    if (router.app.$cookies.isKey("ECUST-CIC")) {
-      // 判断是否是管理员
-      if (to.matched.some(record => record.meta.requireAdmin)) {
-        const token = router.app.$cookies.get("ECUST-CIC");
-        const admin = JSON.parse(window.atob(token.split(".")[1])).admin;
-        if (admin === false) {
-          next({
-            name: "login",
-            query: {
-              redirect: to.fullPath
-            }
-          });
-        }
-      }
-      next();
-    } else {
-      next({
-        name: "login",
-        query: {
-          redirect: to.fullPath
-        }
-      });
+router.beforeEach(to => {
+  if (to.meta.title) document.title = to.meta.title;
+  if (!to.matched.some(record => record.meta.requireAuth)) return true;
+
+  const login = { name: "login", query: { redirect: to.fullPath } };
+  if (!cookies.isKey("ECUST-CIC")) return login;
+  if (to.matched.some(record => record.meta.requireAdmin)) {
+    try {
+      const token = cookies.get("ECUST-CIC");
+      const user = JSON.parse(window.atob(token.split(".")[1]));
+      if (user.admin !== true) return login;
+    } catch {
+      return login;
     }
-  } else {
-    next();
   }
+  return true;
 });
 
 export default router;

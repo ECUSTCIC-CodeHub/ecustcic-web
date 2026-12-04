@@ -16,7 +16,8 @@
           @click="disablePopover"
           @blur="check('username')"
           v-model="username"
-          v-validate="'required|email'"
+          :class="fieldClass('username')"
+          @input="check('username')"
           title="注册失败"
           data-toggle="popover"
           datas-placement="right"
@@ -24,7 +25,7 @@
         />
       </div>
       <div class="col-md-3">
-        <div class="form-control alert-danger" role="alert" v-show="errors.has('username')">请填写正确的邮箱</div>
+        <div class="form-control alert-danger" role="alert" v-show="checked.username && errors.username">请填写正确的邮箱</div>
       </div>
     </div>
     <div class="row mb-1">
@@ -41,8 +42,9 @@
             placeholder="请输入密码"
             maxlength="20"
             @click="disablePopover"
-            @input="checkPassword()"
+            @input="check('password')"
             v-model="password"
+          :class="fieldClass('password')"
           />
           <div class="input-group-append bg-white">
             <button
@@ -56,26 +58,22 @@
           </div>
         </div>
       </div>
-      <!-- <div class="col-md-3">
-        <div
-          class="form-control alert-danger"
-          role="alert"
-          v-show="errors.has('password')"
-        >请填写至少6位密码</div>
-      </div>-->
+      <div class="col-md-3">
+        <div class="form-control alert-danger" role="alert" v-if="checked.password && errors.password">{{ errors.password }}</div>
+      </div>
     </div>
     <div class="row mb-3">
       <div class="col-md-1 offset-md-5">
-        <span class="badge anibadge" id="lowercase">Lowwer</span>
+        <span class="badge anibadge" :class="passwordBadgeClass('lowercase')" id="lowercase">Lowwer</span>
       </div>
       <div class="col-md-1">
-        <span class="badge anibadge" id="uppercase">Upper</span>
+        <span class="badge anibadge" :class="passwordBadgeClass('uppercase')" id="uppercase">Upper</span>
       </div>
       <div class="col-md-1">
-        <span class="badge anibadge" id="digits">Digit</span>
+        <span class="badge anibadge" :class="passwordBadgeClass('digits')" id="digits">Digit</span>
       </div>
       <div class="col-md-1">
-        <span class="badge anibadge" id="min">&ge;8Letters</span>
+        <span class="badge anibadge" :class="passwordBadgeClass('min')" id="min">&ge;8Letters</span>
       </div>
     </div>
     <div class="row mb-3">
@@ -92,14 +90,15 @@
           @click="disablePopover"
           @blur="check('passwordAgain')"
           v-model="passwordAgain"
-          v-validate="{'required': 'true', 'is': password}"
+          :class="fieldClass('passwordAgain')"
+          @input="check('passwordAgain')"
         />
       </div>
       <div class="col-md-3">
         <div
           class="form-control alert-danger"
           role="alert"
-          v-show="errors.has('passwordAgain')"
+          v-show="checked.passwordAgain && errors.passwordAgain"
         >输入不一致</div>
       </div>
     </div>
@@ -299,7 +298,11 @@
 
 <script>
 import $ from "jquery";
-import passwordValidator from "password-validator";
+import {
+  fieldClass,
+  passwordFailures,
+  validateRegisterForm
+} from "@/utils/formValidation.mjs";
 import Modal from "@/components/Modal.vue";
 import Loading from "@/components/Loading.vue";
 import AnimWords from "@/components/AnimWords.vue";
@@ -315,56 +318,45 @@ export default {
       username: "",
       password: "",
       passwordAgain: "",
-      schema: null
+      checked: { username: false, password: false, passwordAgain: false },
+      pageActive: false,
+      verifyTimeout: null
     };
+  },
+  computed: {
+    errors() {
+      return validateRegisterForm(this);
+    },
+    passwordErrors() {
+      return passwordFailures(this.password);
+    }
   },
   methods: {
     disablePopover: function() {
       $('[data-toggle="popover"]').popover("hide");
       $('[data-toggle="popover"]').popover("disable");
     },
-    check: function(name) {
-      var target = $(`[name="${name}"]`);
-      target.removeClass("is-valid");
-      target.removeClass("is-invalid");
-      target.addClass(
-        !this[name] | this.errors.has(name) ? "is-invalid" : "is-valid"
-      );
+    fieldClass(name) {
+      return fieldClass(this.errors, this.checked, name);
     },
-    checkPassword: function() {
-      $(".badge").removeClass("badge-danger");
-      $(".badge").addClass("badge-success");
-      $("[name='password']").removeClass("is-valid");
-      $("[name='password']").removeClass("is-invalid");
-      if (!this.schema.validate(this.password)) {
-        $("[name='password']").addClass("is-invalid");
-        let errors = this.schema.validate(this.password, { list: true });
-        for (let item of errors) {
-          $(`#${item}`).removeClass("badge-success");
-          $(`#${item}`).addClass("badge-danger");
-        }
-        return false;
-      } else {
-        $("[name='password']").addClass("is-valid");
-        return true;
-      }
+    check(name) {
+      this.checked[name] = true;
     },
-    checkAll: function() {
-      var targets = ["username", "passwordAgain"];
-      for (var index in targets) {
-        this.check(targets[index]);
-      }
+    passwordBadgeClass(rule) {
+      if (!this.checked.password) return "";
+      return this.passwordErrors.includes(rule) ? "badge-danger" : "badge-success";
     },
-    formValidate: function(func) {
-      this.checkAll();
-      if (!this.checkPassword()) return;
-      this.$validator.validateAll().then(result => {
-        if (result) {
-          // eslint-disable-next-line
-          var captcha = new TencentCaptcha(this.globals.TencentAPPID, func);
-          captcha.show();
-        }
+    checkAll() {
+      Object.keys(this.checked).forEach(name => this.check(name));
+      return Object.keys(this.errors).length === 0;
+    },
+    formValidate(callback) {
+      if (!this.checkAll()) return;
+      // eslint-disable-next-line no-undef
+      const captcha = new TencentCaptcha(this.globals.TencentAPPID, res => {
+        if (this.pageActive && this.checkAll()) callback(res);
       });
+      captcha.show();
     },
     showPassword: function() {
       var eye = document.getElementById("eye");
@@ -388,6 +380,7 @@ export default {
             randstr: res.randstr
           })
           .then(res => {
+            if (!this.pageActive) return;
             if (res.data.ret === 0) {
               $("#RegisterModal").modal("show");
               return;
@@ -404,8 +397,9 @@ export default {
             console.log(res);
             $("#ErrorModal").modal("show");
           })
-          // eslint-disable-next-line
+          // eslint-disable-next-line no-unused-vars
           .catch(error => {
+            if (!this.pageActive) return;
             $("#ErrorModal").modal("show");
           });
       }
@@ -421,6 +415,7 @@ export default {
             randstr: res.randstr
           })
           .then(res => {
+            if (!this.pageActive) return;
             if (res.data.ret === 0) {
               $("#SuccessModal").modal("show");
               return;
@@ -428,8 +423,8 @@ export default {
             console.log(res);
             $("#ErrorModal").modal("show");
           })
-          // eslint-disable-next-line
           .catch(error => {
+            if (!this.pageActive) return;
             console.log(error);
             $("#ErrorModal").modal("show");
             return;
@@ -443,9 +438,11 @@ export default {
           ticket: ticket
         })
         .then(res => {
+          if (!this.pageActive) return;
           if (res.data.ret === 0) {
             $("#SuccessModal").modal("show");
-            setTimeout(function() {
+            this.verifyTimeout = setTimeout(() => {
+              if (!this.pageActive) return;
               $("#SuccessModal").modal("hide");
               that.$router.push({
                 name: "login",
@@ -457,8 +454,9 @@ export default {
           console.log(res);
           $("#ErrorModal").modal("show");
         })
-        // eslint-disable-next-line
+        // eslint-disable-next-line no-unused-vars
         .catch(error => {
+          if (!this.pageActive) return;
           $("#ErrorModal").modal("show");
         });
     },
@@ -467,25 +465,16 @@ export default {
     }
   },
   mounted() {
+    this.pageActive = true;
     this.disablePopover();
-    this.schema = new passwordValidator();
-    this.schema
-      .is()
-      .min(8) // Minimum length 8
-      .is()
-      .max(20) // Maximum length 20
-      .has()
-      .uppercase() // Must have uppercase letters
-      .has()
-      .lowercase() // Must have lowercase letters
-      .has()
-      .digits() // Must have digits
-      .has()
-      .not()
-      .spaces();
     if (this.$route.query.ticket) {
       this.verifyEmail(this.$route.query.ticket);
     }
+  },
+  beforeUnmount() {
+    this.pageActive = false;
+    clearTimeout(this.verifyTimeout);
+    $(this.$el).find('[data-toggle="popover"]').popover("dispose");
   }
 };
 </script>

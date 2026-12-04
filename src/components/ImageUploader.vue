@@ -10,8 +10,8 @@
     @paste="onPaste"
   >
     <!-- 已有图片：预览 + 操作 -->
-    <div v-if="value" class="preview">
-      <img :src="value" class="preview-img" alt="图片预览" />
+    <div v-if="modelValue" class="preview">
+      <img :src="modelValue" class="preview-img" alt="图片预览" />
       <div class="preview-actions">
         <button type="button" class="btn btn-sm btn-light" :disabled="uploading" @click.stop="pick">
           <i class="fas fa-sync-alt mr-1"></i>更换
@@ -45,16 +45,21 @@ import { getAdminToken, clearAdminToken } from '@/api/adminAuth';
 
 export default {
   name: 'ImageUploader',
+  emits: ['update:modelValue'],
   props: {
     // 已上传的图片 URL
-    value: { type: String, default: '' }
+    modelValue: { type: String, default: '' }
   },
   data() {
     return {
+      disposed: false,
       uploading: false,
       dragging: false,
       error: ''
     };
+  },
+  beforeUnmount() {
+    this.disposed = true;
   },
   methods: {
     focusSelf() {
@@ -98,8 +103,9 @@ export default {
         // 过期会自动重新兑换，避免页面开太久后上传失败。
         const token = await getAdminToken();
         const url = await uploadImage(file, token);
-        this.$emit('input', url);
+        if (!this.disposed) this.$emit('update:modelValue', url);
       } catch (err) {
+        if (this.disposed) return;
         if (err.status === 401) {
           // 凭证失效：清掉内存缓存，用户再点一次就会重新兑换
           clearAdminToken();
@@ -112,7 +118,7 @@ export default {
     },
     remove() {
       this.error = '';
-      this.$emit('input', '');
+      this.$emit('update:modelValue', '');
     }
   }
 };

@@ -261,10 +261,9 @@
                   <div class="msg-main">
                     <div class="bubble user-bubble">
                       <div v-if="msg.images && msg.images.length" class="bubble-images">
-                        <template v-for="(url, i) in msg.images">
+                        <template v-for="(url, i) in msg.images" :key="i">
                           <a
                             v-if="isHttpUrl(url)"
-                            :key="'link-' + i"
                             :href="url"
                             target="_blank"
                             rel="noopener noreferrer"
@@ -278,7 +277,6 @@
                           /></a>
                           <img
                             v-else
-                            :key="'img-' + i"
                             :src="url"
                             class="bubble-image"
                             :alt="'图片附件 ' + (i + 1)"
@@ -505,6 +503,10 @@ export default {
   },
   data() {
     return {
+      disposed: false,
+      transientTimers: new Set(),
+      fileReaders: new Set(),
+      exportUrls: new Set(),
       // 配置
       config: loadConfig(),
       urlConfig: null,
@@ -646,13 +648,24 @@ export default {
       }
     }
   },
-  destroyed() {
+  beforeUnmount() {
     if (this.savingTimer) {
       clearTimeout(this.savingTimer);
       this.savingTimer = null;
       this.persistConfig();
     }
-    this._destroyed = true;
+    this.disposed = true;
+    this.transientTimers.forEach(timer => clearTimeout(timer));
+    this.transientTimers.clear();
+    this.fileReaders.forEach(reader => {
+      reader.onload = null;
+      reader.onerror = null;
+      reader.onloadend = null;
+      if (reader.readyState === 1) reader.abort();
+    });
+    this.fileReaders.clear();
+    this.exportUrls.forEach(url => URL.revokeObjectURL(url));
+    this.exportUrls.clear();
     if (this.abortCtrl) {
       this.streamEpoch += 1;
       this.abortCtrl.abort();
@@ -666,8 +679,30 @@ export default {
     }
   },
   methods: {
+    schedule(callback, delay) {
+      if (this.disposed) return;
+      const timer = setTimeout(() => {
+        this.transientTimers.delete(timer);
+        if (!this.disposed) callback();
+      }, delay);
+      this.transientTimers.add(timer);
+      return timer;
+    },
+    createReader() {
+      if (this.disposed) return null;
+      const reader = new FileReader();
+      this.fileReaders.add(reader);
+      reader.onloadend = () => {
+        this.fileReaders.delete(reader);
+        reader.onload = null;
+        reader.onerror = null;
+        reader.onloadend = null;
+      };
+      return reader;
+    },
     // ---------- 配置 ----------
     saveNow() {
+      if (this.disposed) return;
       if (this.savingTimer) clearTimeout(this.savingTimer);
       this.savingTimer = setTimeout(() => {
         this.savingTimer = null;
@@ -704,7 +739,7 @@ export default {
       this.saveNow();
     },
     persistConfig() {
-      if (this._destroyed) return;
+      if (this.disposed) return;
       try {
         const ok = saveConfig(this.config);
         if (ok) {
@@ -772,13 +807,16 @@ export default {
       this.configError = '';
       this.modelsLoading = true;
       try {
-        this.models = await fetchModels(this.config);
+        const models = await fetchModels(this.config);
+        if (this.disposed) return;
+        this.models = models;
         if (!this.models.length) this.configError = '模型列表为空，请手动填写模型名';
       } catch (e) {
+        if (this.disposed) return;
         this.models = [];
         this.configError = e.message || '模型列表加载失败';
       } finally {
-        this.modelsLoading = false;
+        if (!this.disposed) this.modelsLoading = false;
       }
     },
     selectModel(name) {
@@ -797,7 +835,7 @@ export default {
     copyPresetUrl() {
       if (!this.presetUrl) return;
       this.doCopy(this.presetUrl).catch(() => {
-        this.configError = '复制失败，请手动选择文本复制';
+        if (!this.disposed) this.configError = '复制失败，请手动选择文本复制';
       });
     },
     // ---------- 多模态图片 ----------
@@ -859,12 +897,13 @@ export default {
         return;
       }
       this.configError = '';
-      const reader = new FileReader();
+      const reader = this.createReader();
+      if (!reader) return;
       reader.onload = () => {
         const dataUrl = String(reader.result || '');
         if (this.config.images.indexOf(dataUrl) !== -1) {
           this.configError = '该图片已在图片列表中';
-          setTimeout(() => {
+          this.schedule(() => {
             if (this.configError === '该图片已在图片列表中') this.configError = '';
           }, 2500);
           return;
@@ -879,7 +918,7 @@ export default {
     },
     copyText(text) {
       this.doCopy(text).catch(() => {
-        this.configError = '复制失败，请手动选择文本复制';
+        if (!this.disposed) this.configError = '复制失败，请手动选择文本复制';
       });
     },
     // ---------- 消息发送 ----------
@@ -932,7 +971,7 @@ export default {
       await this.generate();
     },
     async generate() {
-      if (this.generating) return;
+      if (this.disposed || this.generating) return;
       this.generating = true;
       this.streamText = '';
       this.streamReasoning = '';
@@ -941,11 +980,13 @@ export default {
       this.streamEpoch += 1;
       const generation = this.streamEpoch;
 
-      this.abortCtrl = new AbortController();
-      const onDelta = text => { this.streamText += text; };
-      const onReasoning = text => { this.streamReasoning += text; };
+      const controller = new AbortController();
+      this.abortCtrl = controller;
+      const isCurrent = () => !this.disposed && generation === this.streamEpoch;
+      const onDelta = text => { if (isCurrent()) this.streamText += text; };
+      const onReasoning = text => { if (isCurrent()) this.streamReasoning += text; };
       const onEvent = ev => {
-        this.sseEvents.push(ev);
+        if (isCurrent()) this.sseEvents.push(ev);
       };
 
       try {
@@ -953,8 +994,9 @@ export default {
         const result = await sendMessage(
           this.config,
           payloadMsgs,
-          { onDelta, onReasoning, onEvent, signal: this.abortCtrl.signal }
+          { onDelta, onReasoning, onEvent, signal: controller.signal }
         );
+        if (!isCurrent()) return;
         let content = result.content || '';
         if (result.interrupted) {
           this.configError = result.interrupted;
@@ -969,6 +1011,7 @@ export default {
           ts: Date.now()
         });
       } catch (e) {
+        if (!isCurrent()) return;
         if (e && e.name === 'AbortError') {
           // 对话已清空或后续请求已开始，本次结果作废
           if (generation !== this.streamEpoch) return;
@@ -987,11 +1030,13 @@ export default {
           this.configError = (e && e.message) || '请求失败，请检查配置';
         }
       } finally {
-        this.generating = false;
-        this.streamText = '';
-        this.streamReasoning = '';
-        this.abortCtrl = null;
-        this.$nextTick(this.scrollBottom);
+        if (!this.disposed && this.abortCtrl === controller) {
+          this.generating = false;
+          this.streamText = '';
+          this.streamReasoning = '';
+          this.abortCtrl = null;
+          this.$nextTick(this.scrollBottom);
+        }
       }
     },
     stop() {
@@ -1003,6 +1048,10 @@ export default {
         // 提升请求代数，使中断回调不再回填内容
         this.streamEpoch += 1;
         this.stop();
+        this.abortCtrl = null;
+        this.generating = false;
+        this.streamText = '';
+        this.streamReasoning = '';
       }
       this.messages = [];
       this.configError = '';
@@ -1053,16 +1102,17 @@ export default {
     switchRole(msg) {
       if (this.generating) return;
       msg.role = 'user';
-      this.$delete(msg, 'reasoning');
-      this.$delete(msg, 'usage');
+      delete msg.reasoning;
+      delete msg.usage;
     },
     copyMsg(msg) {
       this.doCopy(msg.content).catch(() => {
-        this.configError = '复制失败，请手动选择文本复制';
+        if (!this.disposed) this.configError = '复制失败，请手动选择文本复制';
       });
     },
     doCopy(text) {
       const fallback = () => {
+        if (this.disposed) return Promise.resolve();
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
@@ -1091,11 +1141,15 @@ export default {
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
+      this.exportUrls.add(link.href);
       link.download = 'ai-playground-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+      this.schedule(() => {
+        URL.revokeObjectURL(link.href);
+        this.exportUrls.delete(link.href);
+      }, 1500);
     },
     importChat() {
       const input = document.createElement('input');
@@ -1104,7 +1158,8 @@ export default {
       input.onchange = () => {
         const file = input.files && input.files[0];
         if (!file) return;
-        const reader = new FileReader();
+        const reader = this.createReader();
+        if (!reader) return;
         reader.onload = () => {
           try {
             const data = JSON.parse(String(reader.result || '{}'));
@@ -1127,7 +1182,7 @@ export default {
                 window.confirm('导入文件包含接入配置：' + summary + '\n是否同时应用该配置（将覆盖当前配置）？');
               if (!merge) {
                 this.configError = '已导入对话，配置保持不变';
-                setTimeout(() => { this.configError = ''; }, 2500);
+                this.schedule(() => { this.configError = ''; }, 2500);
                 return;
               }
               const defaults = defaultConfig();
@@ -1144,7 +1199,7 @@ export default {
               this.modelFilterActive = false;
             }
             this.configError = '导入完成';
-            setTimeout(() => { this.configError = ''; }, 2500);
+            this.schedule(() => { this.configError = ''; }, 2500);
           } catch (e) {
             this.configError = '导入失败：文件不是合法 JSON';
           }
@@ -1188,6 +1243,7 @@ export default {
       return decoded.indexOf('http://') === 0 || decoded.indexOf('https://') === 0;
     },
     autoGrow() {
+      if (this.disposed) return;
       const el = this.$refs.input;
       if (!el) return;
       el.style.height = 'auto';
@@ -1195,6 +1251,7 @@ export default {
       el.style.height = next + 'px';
     },
     scrollBottom() {
+      if (this.disposed) return;
       const box = this.$refs.msgs;
       if (box) box.scrollTop = box.scrollHeight;
     }
@@ -1215,7 +1272,7 @@ export default {
       handler() {
         this.$nextTick(this.scrollBottom);
       },
-      deep: false
+      deep: true
     }
   }
 };
@@ -2165,7 +2222,7 @@ export default {
   border-top-right-radius: 4px;
 }
 
-.user-bubble ::v-deep a {
+.user-bubble :deep(a){
   color: #fff;
   text-decoration: underline;
 }
@@ -2204,15 +2261,15 @@ export default {
   max-width: 100%;
 }
 
-.msg-text ::v-deep p {
+.msg-text :deep(p){
   margin: 0 0 0.5rem;
 }
 
-.msg-text ::v-deep p:last-child {
+.msg-text :deep(p:last-child){
   margin-bottom: 0;
 }
 
-.msg-text ::v-deep .md-code {
+.msg-text :deep(.md-code){
   margin: 0.5rem 0;
   padding: 0.6rem 0.75rem;
   background: #0f172a;
@@ -2223,7 +2280,7 @@ export default {
   overflow-x: auto;
 }
 
-.msg-text ::v-deep .md-inline {
+.msg-text :deep(.md-inline){
   background: var(--accent-soft);
   padding: 0.05rem 0.28rem;
   border-radius: 4px;
@@ -2231,7 +2288,7 @@ export default {
   color: var(--accent-dark);
 }
 
-.msg-text ::v-deep a {
+.msg-text :deep(a){
   color: var(--accent-dark);
   word-break: break-all;
 }
@@ -2281,7 +2338,7 @@ export default {
   border-top: 1px solid var(--line);
 }
 
-.msg-text ::v-deep .stream-caret {
+.msg-text :deep(.stream-caret){
   display: inline-block;
   animation: blink 1s steps(2, start) infinite;
   color: var(--brand-dark);
