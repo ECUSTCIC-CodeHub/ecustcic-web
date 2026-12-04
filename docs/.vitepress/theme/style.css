@@ -57,7 +57,9 @@
  */
 .vp-doc .custom-block:not(.details) {
   --gh-alert-color: var(--vp-c-text-2);
-  padding: 0 0 0 16px;
+  /* 上下留白让左边竖线比正文多出一截，与 GitHub 一致；同时与前后段落拉开距离 */
+  margin: 16px 0;
+  padding: 8px 0 8px 16px;
   border: 0;
   border-left: 4px solid var(--gh-alert-color);
   border-radius: 0;
