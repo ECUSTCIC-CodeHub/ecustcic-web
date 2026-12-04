@@ -1,20 +1,29 @@
 /**
- * VuePress 1.x 构建后处理脚本
- * 
- * VuePress 默认生成两种链接格式（目录式 /foo/ 和文件式 /foo.html），
- * 但只生成目录式的 index.html 文件。这导致 /foo.html 的请求返回 404。
- * 
+ * VitePress 构建后处理脚本
+ *
+ * VitePress 的目录式页面只生成 /foo/index.html，历史链接 /foo.html 会 404。
+ *
  * 此脚本：
  * 1. 为每个 subdir/index.html 创建对应的 subdir.html 副本
- * 2. 将所有 HTML 文件中"返回主站"的 href="/tech/" 替换为 href="/"
+ * 2. 把顶部 logo 与"返回主站"的 href 从文档站根改回主站根，并加 target 让 SPA 路由不接管点击
  * 3. 将构建产物同步到 public/tech/
  */
 
 const fs = require('fs');
 const path = require('path');
+const { base } = require('./site-config');
 
 const distDir = path.resolve(__dirname, '..', 'dist', 'tech');
 const publicDir = path.resolve(__dirname, '..', 'public', 'tech');
+
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// VitePress 会给以 / 开头的站内链接补上 base，只有这两个入口需要回到主站根
+const logoPattern = new RegExp(`(<a class="title" href=")${escapeRegExp(base)}"`, 'g');
+const navPattern = new RegExp(
+  `(<a class="VPLink link VPNavBarMenuLink)( active)?" href="${escapeRegExp(base)}"`,
+  'g'
+);
 
 // Step 1: 为目录式 index.html 创建 .html 副本
 function createHtmlAliases(dir) {
@@ -24,12 +33,12 @@ function createHtmlAliases(dir) {
       const subDir = path.join(dir, entry.name);
       const indexPath = path.join(subDir, 'index.html');
       const aliasPath = path.join(dir, `${entry.name}.html`);
-      
+
       if (fs.existsSync(indexPath) && !fs.existsSync(aliasPath)) {
         fs.copyFileSync(indexPath, aliasPath);
         console.log(`Created: ${path.relative(distDir, aliasPath)}`);
       }
-      
+
       // 递归处理子目录
       createHtmlAliases(subDir);
     }
@@ -44,25 +53,15 @@ function fixHomeLinks(dir) {
     if (entry.isDirectory()) {
       fixHomeLinks(fullPath);
     } else if (entry.name.endsWith('.html')) {
-      let content = fs.readFileSync(fullPath, 'utf-8');
-      let modified = false;
+      const content = fs.readFileSync(fullPath, 'utf-8');
 
-      // 替换"返回主站"对应的 href="/tech/" 为 href="/"
-      const r1 = content.replace(
-        /href="\/tech\/"([^>]*>\s*返回主站)/g,
-        'href="/"$1'
-      );
-      if (r1 !== content) modified = true;
+      // 首页上"返回主站"还会带上 active 类，一并去掉，避免被当成当前页高亮
+      const output = content
+        .replace(logoPattern, '$1/" target="_self"')
+        .replace(navPattern, '$1" href="/"');
 
-      // 替换 logo (home-link) 的 href="/tech/" 为 href="/"
-      const r2 = r1.replace(
-        /href="\/tech\/"([^>]*class="home-link)/g,
-        'href="/"$1'
-      );
-      if (r2 !== r1) modified = true;
-
-      if (modified) {
-        fs.writeFileSync(fullPath, r2, 'utf-8');
+      if (output !== content) {
+        fs.writeFileSync(fullPath, output, 'utf-8');
         console.log(`Fixed home link: ${path.relative(distDir, fullPath)}`);
       }
     }
@@ -93,7 +92,7 @@ function copyDir(src, dest) {
 }
 
 // 执行
-console.log('=== VuePress docs post-build ===');
+console.log('=== VitePress docs post-build ===');
 createHtmlAliases(distDir);
 fixHomeLinks(distDir);
 syncToPublic();

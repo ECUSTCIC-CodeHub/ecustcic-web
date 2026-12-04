@@ -14,7 +14,7 @@ title: 华东理工大学课程攻略共享计划
     <a href="https://cnb.cool/ecustcic/ecust-CourseShare">CNB镜像</a>
     /
     <a href="https://gitcode.com/ecust/ecust-CourseShare">Gitcode镜像</a>
-  <p>
+  </p>
   
   <img src="https://img.shields.io/github/stars/tianyilt/ecust-CourseShare?style=flat">
   <img src="https://img.shields.io/github/contributors/tianyilt/ecust-CourseShare">

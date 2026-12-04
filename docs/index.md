@@ -1,6 +1,5 @@
 ---
 title: CIC 指南
-metaTitle: CIC 指南 - 华理计算机信息交流协会资料库
 ---
 
 # CIC 指南

@@ -7,9 +7,8 @@
     "build": "vite build && npm run docs:build && node scripts/copy-edge-functions.js",
     "build:edge": "vite build && npm run docs:build",
     "lint": "eslint src scripts vite.config.mjs eslint.config.mjs",
-    "docs:dev": "npm --prefix docs run dev",
-    "docs:build": "npm --prefix docs run build && node scripts/docs-postbuild.js && node scripts/gen-sitemap.js",
-    "postinstall": "npm ci --prefix docs --include=dev",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs && node scripts/docs-postbuild.js && node scripts/gen-sitemap.js",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node --test tests/browser/*.test.mjs"
@@ -49,6 +48,7 @@
     "globals": "^17.15.0",
     "playwright": "1.62.1",
     "vite": "^7.3.8",
+    "vitepress": "^1.6.4",
     "vue-eslint-parser": "^10.4.2"
   },
   "engines": {

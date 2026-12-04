@@ -9,7 +9,7 @@
 | 部分 | 当前实现 | 边界 |
 |---|---|---|
 | 主站 | Vue 3.5、Vue Router 4、Vuex 4、Vite 7 | 根目录安装、开发和构建入口；保留 Bootstrap 4 与现有业务调用契约 |
-| 技术文档子站 | VuePress 1.9、Vue 2.7 | 依赖和锁文件隔离在 `docs/`，未升级文档框架；仍输出 `dist/tech/`，部署路径为 `/tech/` |
+| 技术文档子站 | VitePress 1.6、Vue 3、Vite | 与主站共用根目录依赖（`vitepress` 在 `devDependencies`），配置在 `docs/.vitepress/`；输出 `dist/tech/`，部署路径为 `/tech/` |
 | 主站内容管理页 | `src/views/Admin/`，主站路由 `/admin` | 随主站一起迁移，使用皮肤站 OAuth 会话与短期管理令牌 |
 | 旧独立后台 | `src/admin/`，Vue 2 / Vue CLI | 保留原项目及其依赖；不属于根目录安装、构建和 lint 范围，不能与主站 `/admin` 混淆 |
 | 后端 | EdgeOne Pages Cloud Functions / Edge Functions | 根目录构建不会把函数改写成 Vite API；继续使用现有 OAuth、KV 和 Blob 接口 |
@@ -26,9 +26,9 @@
 │   ├── admin/           # 保留的旧独立后台项目
 │   └── data/            # 电竞等静态数据
 ├── docs/
-│   ├── package.json     # VuePress 1 独立依赖与脚本
-│   ├── package-lock.json
-│   └── .vuepress/       # 文档配置，输出到根目录 dist/tech
+│   ├── .vitepress/      # VitePress 配置、主题与样式，输出到根目录 dist/tech
+│   ├── public/          # 文档站静态资源（favicon、logo）
+│   └── */index.md       # 各板块文档源文件
 ├── cloud-functions/     # Node.js：OAuth、图片、存储管理、AI 检测
 ├── edge-functions/      # V8：活动与快讯，使用 KV
 ├── scripts/             # 文档后处理、sitemap、手动部署函数复制
@@ -51,27 +51,27 @@ npm ci
 npm run serve
 ```
 
-根目录 `postinstall` 会执行 `npm ci --prefix docs --include=dev`，根据 `docs/package-lock.json` 安装文档依赖。若使用 `npm install` 更新主站依赖，也会触发此步骤。不要把 VuePress 的 Vue 2 依赖合并进根目录；如果安装时禁用了生命周期脚本，需手动补执行该文档安装命令。
+文档站已改用 VitePress，与主站共用根目录依赖：`npm ci` 会一并装上 `vitepress`，不再有独立的 `docs/package.json`，也没有需要单独执行的文档安装命令。
 
 ### 常用命令
 
 | 命令（根目录执行） | 说明 |
 |---|---|
-| `npm ci` | 按根目录锁文件安装主站，并通过 `postinstall` 安装文档依赖 |
+| `npm ci` | 按根目录锁文件安装主站与文档站依赖 |
 | `npm run serve` | 启动 Vite，绑定 `127.0.0.1`，默认端口为 5173；实际地址以终端输出为准 |
-| `npm run docs:dev` | 启动独立 VuePress 开发服务器，地址以终端输出为准 |
-| `npm --prefix docs run dev "--" --port 8081` | 同时开发主站和文档时，给文档指定不同端口 |
+| `npm run docs:dev` | 启动 VitePress 文档开发服务器，默认 `127.0.0.1:8081` |
+| `npm run docs:dev -- --port 8082` | 文档默认 8081，与主站 5173 并存；需要换端口时覆盖默认值 |
 | `npm run docs:build` | 构建文档到 `dist/tech`，执行链接后处理、同步 `public/tech` 并生成 `dist/sitemap.xml` |
 | `npm run build:edge` | 先构建 Vite 主站，再构建文档；供平台从仓库根目录打包函数使用 |
 | `npm run build` | 在 `build:edge` 对应的主站、文档流程后，将函数及极简依赖清单复制到 `dist`，用于手动部署目录 |
 | `npm run preview` | 预览已有 `dist`；不执行构建，也不启动 EdgeOne 函数 |
 | `npm test` | 运行表单字段与提交边界、开发代理 HTTP/WebSocket 回归测试 |
 | `npm run test:browser` | 独立浏览器回归；需要浏览器，可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定本机 Chromium |
-| `npm run lint` | 检查主站、脚本和 Vite / ESLint 配置；不检查旧后台与 VuePress 项目 |
+| `npm run lint` | 检查主站、脚本和 Vite / ESLint 配置；不检查旧后台与文档站配置 |
 
-直接执行 `npm --prefix docs run build` 只运行 VuePress，不执行根目录的后处理与 sitemap 生成。需要完整站点产物时使用 `npm run build:edge` 或 `npm run build`；单独执行 `vite build` 会重建 `dist`，不能替代完整构建。
+直接执行 `vitepress build docs` 只运行 VitePress，不执行根目录的后处理与 sitemap 生成。需要完整站点产物时使用 `npm run build:edge` 或 `npm run build`；单独执行 `vite build` 会重建 `dist`，不能替代完整构建。
 
-修改文档后可用 `npm run docs:dev` 实时预览；需要从主站开发地址访问 `/tech/` 时，先运行 `npm run docs:build` 生成 `public/tech/`。检查最终静态产物则先执行完整构建，再执行 `npm run preview`。
+修改文档后可用 `npm run docs:dev` 实时预览；需要从主站开发地址访问文档时，先运行 `npm run docs:build` 生成 `public/tech/`，再用 `http://127.0.0.1:5173/tech/index.html` 或具体页面的 `.html` 地址访问（Vite 开发服务器会把目录式地址回退到主站入口，`npm run preview` 与线上部署不受此限）。检查最终静态产物则先执行完整构建，再执行 `npm run preview`。
 
 首次运行浏览器回归时，可先执行 `npx playwright install chromium` 安装测试浏览器，再运行 `npm run test:browser`；已有本机 Chromium 时，也可通过 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定其可执行文件。
 
@@ -113,7 +113,7 @@ netsh interface ipv6 show excludedportrange protocol=tcp
 
 ## 内容维护与部署
 
-完整指南见 [本站维护快速入门](docs/maintenance/quickstart/README.md)，线上路径为 `/tech/maintenance/quickstart/`。
+完整指南见 [本站维护快速入门](docs/maintenance/quickstart/index.md)，线上路径为 `/tech/maintenance/quickstart/`。
 
 - 当前内容管理入口为 `/admin`，需 ECUSTMC 皮肤站账号且具备管理员权限。
 - 交流群信息通过飞书多维表格维护，更新入口见 `/e-sports/detail` 页面。

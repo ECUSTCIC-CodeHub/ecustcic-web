@@ -2,8 +2,11 @@
 node_modules
 /dist
 
-# VuePress 构建产物（由 docs/ 生成，无需入库）
+# 文档站构建产物（由 docs/ 生成，无需入库）
 /public/tech/
+
+# VitePress 依赖预打包缓存
+/docs/.vitepress/cache
 
 # Live2D 模型文件
 /public/live2d/model/*

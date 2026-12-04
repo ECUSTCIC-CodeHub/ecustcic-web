@@ -6,7 +6,7 @@
 
 - 主站从根目录 `index.html`、`src/main.js` 启动，使用 `vite.config.mjs`；Node 要求为 `^20.19.0 || >=22.12.0`。
 - `src/views/Admin/` 对应当前主站 `/admin`。`src/admin/` 是保留的 Vue 2 / Vue CLI 独立后台，不纳入根目录安装、构建和 lint。
-- VuePress 1 / Vue 2 依赖由 `docs/package.json`、`docs/package-lock.json` 管理。根目录 `postinstall` 执行 `npm ci --prefix docs --include=dev`；文档仍生成 `dist/tech/`，公开路径为 `/tech/`。
+- 文档站使用 VitePress 1.6，依赖装在根目录 `devDependencies`，配置在 `docs/.vitepress/`；生成 `dist/tech/`，公开路径为 `/tech/`。
 - `/api/activity/*` 由 `edge-functions/api/activity/[action].js` 提供；认证、图片、存储管理和检测由 `cloud-functions/api/` 提供。Vite 只构建前端，不执行这些函数。
 
 ### 粒子背景迁移说明
@@ -228,6 +228,6 @@ AI 公告源的响应必须包含 `items` 数组；有效条目需有标题、�
 
 ## 内容依据与验证边界
 
-构建与部署说明依据根目录 `package.json`、`vite.config.mjs`、`edgeone.json`、`.cnb.yml`、`docs/package.json`、`docs/.vuepress/config.js` 和 `scripts/`；接口说明依据各节列出的实际客户端与函数实现。
+构建与部署说明依据根目录 `package.json`、`vite.config.mjs`、`edgeone.json`、`.cnb.yml`、`docs/.vitepress/config.mjs` 和 `scripts/`；接口说明依据各节列出的实际客户端与函数实现。
 
 命令与接口示例用于说明当前约定，不代表安装、lint、构建、主站 / 文档预览、登录或管理功能已通过验证；验证结论应以对应的实际执行记录为准。

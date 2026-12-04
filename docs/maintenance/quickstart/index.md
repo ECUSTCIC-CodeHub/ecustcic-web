@@ -9,9 +9,9 @@ title: 本站维护快速入门指南
 本站由主站和技术文档子站两部分组成：
 
 - **主站**：基于 Vue 3.5 + Vue Router 4 + Vuex 4 + Bootstrap 4，使用 Vite 7 构建，提供协会介绍、活动公告、电竞赛事、交流群等内容
-- **技术文档子站**：基于 VuePress 1.x 构建，提供课程攻略、网络 FAQ、开发教程、维护指南等文档内容，依赖隔离在 `docs/package.json` 与 `docs/package-lock.json`，仍使用 Vue 2.7，输出 `dist/tech/` 并部署在 `/tech/` 路径下
+- **技术文档子站**：基于 VitePress 1.6 构建（Vue 3 + Vite），提供课程攻略、网络 FAQ、开发教程、维护指南等文档内容，依赖与主站同目录安装，源码与配置在 `docs/`，输出 `dist/tech/` 并部署在 `/tech/` 路径下
 
-`src/views/Admin/` 是当前主站 `/admin` 路由的内容管理页面，随主站迁移。`src/admin/` 则是保留的 Vue 2 / Vue CLI 独立旧后台，有自己的依赖与配置，不参与根目录安装、构建和 lint。本次未升级 VuePress 或旧后台。
+`src/views/Admin/` 是当前主站 `/admin` 路由的内容管理页面，随主站迁移。`src/admin/` 则是保留的 Vue 2 / Vue CLI 独立旧后台，有自己的依赖与配置，不参与根目录安装、构建和 lint。本次未升级旧后台。
 
 ## 开发环境与安装
 
@@ -22,7 +22,7 @@ npm ci
 npm run serve
 ```
 
-根目录安装会通过 `postinstall` 自动执行 `npm ci --prefix docs --include=dev`。若跳过了安装脚本，需手动执行该命令；不需要在根目录额外安装 VuePress 或 Vue 2。主站 Vite 开发服务器绑定 `127.0.0.1`，默认端口为 5173，实际地址以终端输出为准。
+主站与文档站共用根目录依赖，`npm ci` 会一并安装 `vitepress`，不需要再单独安装文档依赖。主站 Vite 开发服务器绑定 `127.0.0.1`，默认端口为 5173；文档开发服务器默认 8081，实际地址以终端输出为准。
 
 ### 指定端口与启动排查
 
@@ -38,7 +38,7 @@ npm.cmd run serve -- --port 8088
 
 普通占用（`EADDRINUSE`）会让 Vite 自动尝试后续端口；需要固定端口时使用 `npm.cmd run serve -- --port 8088 --strictPort`。`listen EACCES` 是绑定被拒绝，Vite 不会自动递增；Windows 独占监听或系统保留端口均可能造成这种情况，应换用可用端口。8088 为示例端口，始终以终端输出为准。
 
-文档开发使用独立服务器：`npm run docs:dev`。同时启动主站时，可用 `npm --prefix docs run dev "--" --port 8081` 为文档指定其他端口；PowerShell 中改用 `npm.cmd --prefix docs run dev -- --port 8081`。
+文档开发使用独立服务器：`npm run docs:dev`，默认监听 `127.0.0.1:8081`，可与主站的 5173 并存。需要换端口时用 `npm run docs:dev -- --port 8082`；PowerShell 中改用 `npm.cmd run docs:dev -- --port 8082`。
 
 ## 技术文档子站结构
 
@@ -46,16 +46,14 @@ npm.cmd run serve -- --port 8088
 
 ```
 docs/
-├── package.json        # 独立 VuePress 1 / Vue 2 依赖与脚本
-├── package-lock.json   # 文档依赖锁文件
-├── .vuepress/
-│   ├── config.js        # VuePress 配置（侧边栏等）
-│   ├── enhanceApp.js    # 应用增强（修复返回主站链接等）
-│   ├── styles/
-│   │   └── index.styl   # 全局样式覆盖
-│   └── public/
-│       ├── favicon.ico
-│       └── logo-cic.png # 左上角 logo
+├── .vitepress/
+│   ├── config.mjs       # VitePress 配置（标题、侧边栏、canonical、搜索等）
+│   └── theme/
+│       ├── index.js     # 默认主题扩展入口
+│       └── style.css    # 主色与长链接换行等样式覆盖
+├── public/
+│   ├── favicon.ico
+│   └── logo-cic.png     # 左上角 logo
 ├── learning/
 │   ├── ecust-CourseShare/  # 课程攻略共享计划
 │   ├── library/            # 图书数据库使用方法
@@ -66,7 +64,7 @@ docs/
 │   └── EcustMakerTurtorial/  # 游戏开发路径指南
 ├── maintenance/
 │   └── quickstart/          # 本指南
-└── README.md              # 文档首页
+└── index.md               # 文档首页
 ```
 
 ## 修改文档内容
@@ -74,17 +72,17 @@ docs/
 1. 编辑 `docs/` 下对应的 Markdown 文件
 2. 预览：`npm run docs:dev`
 3. 构建并同步到主站：`npm run docs:build`
-4. 验证主站效果：`npm run serve`，访问 `http://127.0.0.1:5173/tech/`（若端口变化，以终端输出为准）
+4. 验证主站效果：`npm run serve`，访问 `http://127.0.0.1:5173/tech/index.html`（Vite 开发服务器会把目录式地址回退到主站入口，需带具体 HTML 文件名；`npm run preview` 与线上部署可直接访问 `/tech/`；若端口变化，以终端输出为准）
 
 ## 添加新文档页面
 
 1. 在 `docs/` 对应目录下创建 Markdown 文件
-2. 在 `docs/.vuepress/config.js` 的 `sidebar` 中添加条目
+2. 在 `docs/.vitepress/config.mjs` 的 `sidebar` 中添加条目
 3. 构建并验证
 
 ## 修改侧边栏
 
-编辑 `docs/.vuepress/config.js` 中的 `sidebar` 配置。当前所有板块合并为统一大目录，任何页面都能看到完整的左侧导航。
+编辑 `docs/.vitepress/config.mjs` 中的 `sidebar` 配置。当前所有板块合并为统一大目录，任何页面都能看到完整的左侧导航。
 
 ## 构建后处理
 
@@ -94,9 +92,9 @@ docs/
 - 修复"返回主站"和 logo 链接（将 `/tech/` 替换为 `/`，避免硬编码域名）
 - 将 `dist/tech/` 构建产物同步到 `public/tech/`，供 Vite 开发服务器访问
 
-随后 `scripts/gen-sitemap.js` 根据主站路由清单和 `dist/tech/` 页面生成 `dist/sitemap.xml`。直接运行 `npm --prefix docs run build` 不会执行这些根目录后处理步骤。
+随后 `scripts/gen-sitemap.js` 根据主站路由清单和 `dist/tech/` 页面生成 `dist/sitemap.xml`。直接运行 `vitepress build docs` 不会执行这些根目录后处理步骤。
 
-完整构建按「Vite 主站 → VuePress 文档 → 后处理与 sitemap」顺序运行。单独执行 `vite build` 会重建 `dist`，因此需要完整部署产物时应使用 `npm run build:edge` 或 `npm run build`。构建后可用 `npm run preview` 检查静态产物；它不会启动 EdgeOne 函数。
+完整构建按「Vite 主站 → VitePress 文档 → 后处理与 sitemap」顺序运行。单独执行 `vite build` 会重建 `dist`，因此需要完整部署产物时应使用 `npm run build:edge` 或 `npm run build`。构建后可用 `npm run preview` 检查静态产物；它不会启动 EdgeOne 函数。
 
 ## 项目仓库
 
@@ -219,7 +217,7 @@ Vite 的 `/api` 开发代理将原路径转发到 `https://www.ecustcic.com`（`
 ```
 dist/
 ├── index.html           # 主站入口
-├── tech/                # 技术文档（VuePress 产物）
+├── tech/                # 技术文档（VitePress 产物）
 ├── assets/             # Vite 生成的主站静态资源
 └── sitemap.xml         # 主站与文档页面索引
 ```
@@ -256,6 +254,6 @@ server {
 }
 ```
 
-主站已使用 Vite，排查 OpenSSL 错误时应先确认失败发生于主站还是仍使用旧构建链的 VuePress / 旧后台；不要将旧 Vue CLI 的兼容参数作为主站默认配置。
+主站与文档站均已使用 Vite，排查 OpenSSL 错误时应先确认失败是否来自仍使用旧构建链的旧后台；不要将旧 Vue CLI 的兼容参数作为主站默认配置。
 
 本页按仓库中的脚本与函数实现整理，不代表本轮安装、lint、构建或线上接口已验证通过。接口字段、响应与认证的详细约定见仓库根目录 `API.md`。

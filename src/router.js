@@ -10,7 +10,7 @@ import Activity from "@/views/Activity.vue";
 import Activities from "@/views/Activities.vue";
 import News from "@/views/News.vue";
 
-// 技术 - 已迁移至 VuePress，无需路由
+// 技术 - 已迁移至 VitePress，无需路由
 
 // 电竞
 import E_sports from '@/views/E-sports/E-sports.vue'
