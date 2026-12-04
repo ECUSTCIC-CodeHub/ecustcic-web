@@ -20,6 +20,7 @@ import E_sports_detail from '@/views/E-sports/Detail.vue'
 // 服务
 import Service from "@/views/Service/Service.vue";
 import ServiceTools from "@/views/Service/Tools.vue";
+import ServiceCodec from "@/views/Service/Codec.vue";
 import ServiceAiDetect from "@/views/Service/AiDetect.vue";
 import AiPlayground from "@/views/Service/AiPlayground.vue";
 import ServiceSupport from "@/views/Service/Support.vue";
@@ -65,8 +66,9 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   linkActiveClass: "active",
   linkExactActiveClass: "exact-active",
-  scrollBehavior() {
-    // 始终滚动到顶部
+  scrollBehavior(to, from) {
+    // 编解码工具切换工具只改查询参数，保持当前滚动位置，避免每次都被拉回顶部
+    if (to.name === 'service-codec' && from.name === 'service-codec' && to.hash === from.hash) return false;
     return { left: 0, top: 0 }
   },
   routes: [
@@ -76,7 +78,7 @@ const router = createRouter({
       name: "home",
       component: Home,
       meta: {
-        title: "华理计算机信息交流协会"
+        title: "华理计算机信息交流协会 - ECUSTCIC"
       }
     },
     // 活动
@@ -194,6 +196,14 @@ const router = createRouter({
           component: AiPlayground,
           meta: {
             title: "CIC-AI 操练场"
+          }
+        },
+        {
+          path: "codec",
+          name: "service-codec",
+          component: ServiceCodec,
+          meta: {
+            title: "CIC-编解码工具"
           }
         },
         {
