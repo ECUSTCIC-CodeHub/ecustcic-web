@@ -535,8 +535,7 @@ export default {
       showDebug: false,
       // 调试面板放大态：需解除右栏 sticky 形成的层叠上下文
       debugMaximized: false,
-      // 使用提示默认收起，避免挤占对话高度
-      showTips: false,
+      showTips: true,
       configError: '',
       // SSE 事件流（最近一次请求）
       sseEvents: [],
