@@ -1366,8 +1366,9 @@ export default {
   grid-template-rows: minmax(0, 1fr);
   gap: clamp(1rem, 1.2vw, 1.5rem);
   align-items: stretch;
-  height: calc(100vh - 300px);
-  min-height: 440px;
+  /* 工作台高度跟随视口：矮屏保底 600px，超宽屏封顶 920px，
+     面板高于视口时左右两栏靠 sticky 常驻，页面滚动只带动对话区 */
+  height: clamp(600px, 80vh, 920px);
 }
 
 .pg-shell.with-debug {
@@ -2791,13 +2792,11 @@ export default {
 @media (min-width: 992px) and (max-width: 1199.98px) {
   .pg-shell.with-debug .chat-card {
     flex: 0 0 auto;
-    height: calc(100vh - 300px);
-    min-height: 440px;
+    height: clamp(600px, 80vh, 920px);
   }
 
   .pg-shell.with-debug .side-card {
-    height: calc(100vh - 300px);
-    min-height: 440px;
+    height: clamp(600px, 80vh, 920px);
   }
 }
 
@@ -2830,8 +2829,7 @@ export default {
 
   .chat-card {
     flex: 0 0 auto;
-    height: 72vh;
-    min-height: 460px;
+    height: clamp(520px, 78vh, 920px);
   }
 
   .debug-card {
