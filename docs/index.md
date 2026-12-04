@@ -1,5 +1,7 @@
 ---
 title: CIC 指南
+prev: false
+next: false
 ---
 
 # CIC 指南
