@@ -29,6 +29,11 @@
   display: inline-block;
 }
 
+/* 相邻的图片（如 shields.io 那几个徽章）之间留出间距，否则会连成一条 */
+.vp-doc img + img {
+  margin-left: 8px;
+}
+
 /* 正文列宽与 VuePress 1 时期一致（默认 688px 偏窄，右侧留白过大）。
    主题里的同名规则带 Vue scoped 的 data-v 属性，特异性更高，这里重复类名压过去 */
 .VPDoc.has-aside .content-container.content-container {
