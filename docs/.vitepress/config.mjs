@@ -47,7 +47,8 @@ export default defineConfig({
           { text: '华东理工大学课程攻略共享计划', link: '/learning/ecust-CourseShare/' },
           { text: '图书数据库的使用', link: '/learning/library/' },
           { text: '免费大模型 API 网关', link: '/learning/ai/' },
-          { text: 'NIC 域名分发系统', link: '/learning/nic/' }
+          { text: 'NIC 域名分发系统', link: '/learning/nic/' },
+          { text: 'Dev Voyage 开发技能教程', link: '/learning/dev-voyage/' }
         ]
       },
       {

@@ -29,3 +29,9 @@ title: 学习资源
 面向校内同学的免费域名分发服务，提供 `cic.su`、`cic.cool` 等根域名的子域名申请。
 
 [查看域名分发系统 →](/learning/nic/)
+
+## Dev Voyage 开发技能教程
+
+协会 CodeHub 维护的开发技能教程站，覆盖计算机基础、全栈开发、AI 原理与项目实战。
+
+[查看 Dev Voyage →](/learning/dev-voyage/)
