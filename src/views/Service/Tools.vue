@@ -114,6 +114,13 @@ export default {
           internal: true
         },
         {
+          name: "编解码工具",
+          desc: "BASE64、URL、Hex、HTML、Unicode、UTF-8、ASCII 与时间戳互转",
+          url: "/service/codec",
+          icon: "fas fa-right-left",
+          internal: true
+        },
+        {
           name: "校内测速",
           desc: "信息办提供的校园网测速站点，测一下宿舍网速",
           url: "http://172.20.17.6/",
