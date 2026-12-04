@@ -18,7 +18,7 @@
 
 ```text
 ├── index.html           # Vite 主站 HTML 入口
-├── vite.config.mjs      # Vue 插件、@ 别名、环境变量前缀与开发代理
+├── vite.config.mjs      # Vue 插件、@ 别名、环境变量前缀、开发代理与 /tech/ 目录式地址回退
 ├── public/              # 主站静态资源；public/tech 为文档构建生成的副本
 ├── src/
 │   ├── api/             # 同源函数与第三方服务的调用封装
@@ -71,7 +71,7 @@ npm run serve
 
 直接执行 `vitepress build docs` 只运行 VitePress，不执行根目录的后处理与 sitemap 生成。需要完整站点产物时使用 `npm run build:edge` 或 `npm run build`；单独执行 `vite build` 会重建 `dist`，不能替代完整构建。
 
-修改文档后可用 `npm run docs:dev` 实时预览；需要从主站开发地址访问文档时，先运行 `npm run docs:build` 生成 `public/tech/`，再用 `http://127.0.0.1:5173/tech/index.html` 或具体页面的 `.html` 地址访问（Vite 开发服务器会把目录式地址回退到主站入口，`npm run preview` 与线上部署不受此限）。检查最终静态产物则先执行完整构建，再执行 `npm run preview`。
+修改文档后可用 `npm run docs:dev` 实时预览；需要从主站开发地址访问文档时，先运行 `npm run docs:build` 生成 `public/tech/`，再访问 `http://127.0.0.1:5173/tech/`。Vite 的 HTML 回退只按项目根目录查找文件，`vite.config.mjs` 中的 `docs-html-fallback` 插件会在回退前把 `/tech/...` 的目录式地址补成 `public/tech/` 下的实际文件，因此主站开发服务器也能直接打开文档页。检查最终静态产物则先执行完整构建，再执行 `npm run preview`。
 
 首次运行浏览器回归时，可先执行 `npx playwright install chromium` 安装测试浏览器，再运行 `npm run test:browser`；已有本机 Chromium 时，也可通过 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定其可执行文件。
 

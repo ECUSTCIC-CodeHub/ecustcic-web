@@ -72,7 +72,7 @@ docs/
 1. 编辑 `docs/` 下对应的 Markdown 文件
 2. 预览：`npm run docs:dev`
 3. 构建并同步到主站：`npm run docs:build`
-4. 验证主站效果：`npm run serve`，访问 `http://127.0.0.1:5173/tech/index.html`（Vite 开发服务器会把目录式地址回退到主站入口，需带具体 HTML 文件名；`npm run preview` 与线上部署可直接访问 `/tech/`；若端口变化，以终端输出为准）
+4. 验证主站效果：`npm run serve`，访问 `http://127.0.0.1:5173/tech/`（若端口变化，以终端输出为准）
 
 ## 添加新文档页面
 
@@ -90,7 +90,7 @@ docs/
 
 - 为目录式页面创建 `.html` 副本（兼容两种 URL 格式）
 - 修复"返回主站"和 logo 链接（将 `/tech/` 替换为 `/`，避免硬编码域名）
-- 将 `dist/tech/` 构建产物同步到 `public/tech/`，供 Vite 开发服务器访问
+- 将 `dist/tech/` 构建产物同步到 `public/tech/`，供 Vite 开发服务器访问；`vite.config.mjs` 的 `docs-html-fallback` 插件会把 `/tech/...` 的目录式地址补成实际文件，否则 Vite 的 HTML 回退只认项目根目录，会返回主站入口
 
 随后 `scripts/gen-sitemap.js` 根据主站路由清单和 `dist/tech/` 页面生成 `dist/sitemap.xml`。直接运行 `vitepress build docs` 不会执行这些根目录后处理步骤。
 
