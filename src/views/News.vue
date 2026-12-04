@@ -44,7 +44,12 @@
       </div>
 
       <div v-else-if="items.length > 0" class="news-list cic-card">
-        <div v-for="item in items" :key="item.id" class="news-item">
+        <div
+          v-for="item in items"
+          :key="item.id"
+          :id="'news-' + item.id"
+          class="news-item"
+        >
           <!-- 带链接的快讯：外链新窗口，站内路径走路由 -->
           <component
             v-if="item.link"
@@ -113,13 +118,22 @@ export default {
       aiDone: false,
       loading: true,
       error: '',
-      expanded: null
+      expanded: null,
+      // 从首页/组宣页带 ?id= 进来时要展开并定位的条目
+      targetId: null
     };
   },
   computed: {
     // 本站快讯与 AI 站公告合并后总体按日期倒序
     items() {
       return mergeByDate(this.localNews.concat(this.aiNews));
+    }
+  },
+  watch: {
+    '$route.query.id'() {
+      this.targetId = null;
+      this.expanded = null;
+      this.applyTarget();
     }
   },
   created() {
@@ -135,11 +149,29 @@ export default {
         this.error = e.message || '快讯加载失败';
       }
       this.loading = false;
+      this.applyTarget();
 
       // AI 站公告独立加载，失败返回空数组，不影响本站列表
       getAiNotices().then(notices => {
         this.aiNews = notices;
         this.aiDone = true;
+        this.applyTarget();
+      });
+    },
+    // 打开 ?id= 指定的快讯：展开正文并滚动到该条。
+    // AI 站公告晚到时列表会插入更多条目，这里每次数据落定都重新定位，保证最终停在目标条目
+    applyTarget() {
+      const id = this.$route.query.id;
+      if (!id) return;
+      const hit = this.items.find(item => String(item.id) === String(id));
+      if (!hit) return;
+      if (this.targetId === null) {
+        this.targetId = hit.id;
+        if (hit.content) this.expanded = hit.id;
+      }
+      this.$nextTick(() => {
+        const el = document.getElementById('news-' + hit.id);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
     },
     toggle(item) {
@@ -176,6 +208,8 @@ export default {
 .news-item:last-child {
   border-bottom: none;
 }
+
+/* 从首页 / 组宣页带 id 跳转过来的目标条目：只展开正文并滚动到它，不额外加视觉标记 */
 
 .news-row {
   display: flex;

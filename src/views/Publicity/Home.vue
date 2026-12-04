@@ -41,17 +41,17 @@
                 <div v-if="newsList.length === 0 && aiDone" class="feed-empty">暂无快讯</div>
                 <div v-else-if="newsList.length > 0" class="news-links">
                     <div class="news-item" v-for="news in newsList" :key="news.id">
-                    <a
-                        :href="news.link"
+                    <!-- 外链新窗口，站内路径走路由；无链接的站内快讯跳快讯列表读正文 -->
+                    <component
+                        :is="isExternal(news.link) ? 'a' : 'router-link'"
+                        v-bind="linkProps(news, 'news')"
                         class="news-link"
-                        :target="isExternal(news.link) ? '_blank' : null"
-                        :rel="isExternal(news.link) ? 'noopener' : null"
                     >
                         <span class="news-date">{{ news.date }}</span>
                         <span class="news-title">
                             <span v-if="news.source === 'ai'" class="news-prefix">【大模型网关】</span>{{ news.title }}
                         </span>
-                    </a>
+                    </component>
                     </div>
                 </div>
                 </div>
@@ -69,7 +69,7 @@
                         :is="isExternal(item.link) ? 'a' : 'router-link'"
                         v-for="item in activityList"
                         :key="item.id"
-                        v-bind="linkProps(item)"
+                        v-bind="linkProps(item, 'activity')"
                         class="activity-card"
                     >
                         <img v-if="item.cover" :src="item.cover" :alt="item.title" class="activity-image">
@@ -184,12 +184,16 @@ export default {
     isExternal(link) {
       return /^https?:\/\//i.test(link || '');
     },
-    linkProps(item) {
-      if (!item.link) return { to: `/activity/${item.id}` };
+    linkProps(item, kind) {
       if (this.isExternal(item.link)) {
         return { href: item.link, target: '_blank', rel: 'noopener' };
       }
-      return { to: item.link };
+      if (item.link) return { to: item.link };
+      // 无外链的快讯带 id 去快讯页，落地即展开该条正文
+      if (kind === 'news') {
+        return { to: { path: '/news', query: { id: String(item.id) } } };
+      }
+      return { to: `/activity/${item.id}` };
     }
   }
 };

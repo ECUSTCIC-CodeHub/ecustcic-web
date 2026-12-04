@@ -442,12 +442,16 @@ export default {
       return /^https?:\/\//i.test(link || '');
     },
     // 外链条目直接跳外链，站内路径走 router-link，其余进详情页
+    // 无外链的快讯带 id 去快讯页，落地即展开该条正文
     linkProps(item, kind) {
       if (this.isExternal(item.link)) {
         return { href: item.link, target: '_blank', rel: 'noopener' };
       }
       if (item.link) return { to: item.link };
-      return { to: kind === 'news' ? '/news' : `/activity/${item.id}` };
+      if (kind === 'news') {
+        return { to: { path: '/news', query: { id: String(item.id) } } };
+      }
+      return { to: `/activity/${item.id}` };
     }
   },
   mounted() {
