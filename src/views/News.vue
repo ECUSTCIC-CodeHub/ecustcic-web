@@ -72,7 +72,7 @@
             <button
               type="button"
               class="news-row news-button"
-              :class="{ expandable: !!item.content }"
+              :class="{ expandable: item.hasContent }"
               @click="toggle(item)"
             >
               <span class="news-date">{{ item.date }}</span>
@@ -80,15 +80,22 @@
                 <span v-if="item.source === 'ai'" class="news-prefix">【大模型网关】</span>{{ item.title }}
               </span>
               <i
-                v-if="item.content"
+                v-if="item.hasContent"
                 class="fas news-icon"
                 :class="expanded === item.id ? 'fa-angle-up' : 'fa-angle-down'"
               ></i>
             </button>
-            <!-- 正文是 Markdown（后台用 mavon-editor 录入），这里用同款编辑器只读预览 -->
-            <div v-if="item.content && expanded === item.id" class="news-content">
+            <!-- 正文是 Markdown（后台用 mavon-editor 录入），列表接口不再返回正文，
+                 展开时按需拉 GET /api/activity/detail?id=，同一条只请求一次 -->
+            <div v-if="expanded === item.id" class="news-content">
+              <p v-if="detailLoadingId === String(item.id)" class="news-hint mb-0">正文加载中…</p>
+              <p
+                v-else-if="detailErrors[String(item.id)]"
+                class="news-hint news-hint-error mb-0"
+              >{{ detailErrors[String(item.id)] }}</p>
               <mavon-editor
-                :model-value="item.content"
+                v-else-if="details[String(item.id)]"
+                :model-value="details[String(item.id)]"
                 :boxShadow="false"
                 previewBackground="transparent"
                 :subfield="false"
@@ -97,6 +104,7 @@
                 :toolbarsFlag="false"
                 :shortCut="false"
               ></mavon-editor>
+              <p v-else class="news-hint mb-0">这条快讯没有正文。</p>
             </div>
           </template>
         </div>
@@ -106,7 +114,7 @@
 </template>
 
 <script>
-import { getActivities } from '@/api/edgeActivities';
+import { getActivities, getActivityDetail } from '@/api/edgeActivities';
 import { getAiNotices, mergeByDate } from '@/api/externalFeed';
 
 export default {
@@ -119,6 +127,10 @@ export default {
       loading: true,
       error: '',
       expanded: null,
+      // 按需拉取的正文缓存：id → content
+      details: {},
+      detailLoadingId: null,
+      detailErrors: {},
       // 从首页/组宣页带 ?id= 进来时要展开并定位的条目
       targetId: null
     };
@@ -167,7 +179,10 @@ export default {
       if (!hit) return;
       if (this.targetId === null) {
         this.targetId = hit.id;
-        if (hit.content) this.expanded = hit.id;
+        if (hit.hasContent) {
+          this.expanded = hit.id;
+          this.fetchContent(hit);
+        }
       }
       this.$nextTick(() => {
         const el = document.getElementById('news-' + hit.id);
@@ -175,8 +190,31 @@ export default {
       });
     },
     toggle(item) {
-      if (!item.content) return;
-      this.expanded = this.expanded === item.id ? null : item.id;
+      if (!item.hasContent) return;
+      if (this.expanded === item.id) {
+        this.expanded = null;
+        return;
+      }
+      this.expanded = item.id;
+      this.fetchContent(item);
+    },
+    // 列表接口不再返回正文，展开时按需请求详情；已缓存过的不再重复请求
+    async fetchContent(item) {
+      const key = String(item.id);
+      if (this.details[key] !== undefined || this.detailLoadingId === key) return;
+      this.detailLoadingId = key;
+      this.detailErrors = { ...this.detailErrors, [key]: '' };
+      try {
+        const record = await getActivityDetail(item.id);
+        this.details = { ...this.details, [key]: record.content || '' };
+      } catch (e) {
+        this.detailErrors = {
+          ...this.detailErrors,
+          [key]: e.status === 404 ? '这条快讯的正文已不存在，请刷新页面' : (e.message || '正文加载失败，请稍后重试')
+        };
+      } finally {
+        if (this.detailLoadingId === key) this.detailLoadingId = null;
+      }
     },
     isExternal(link) {
       return /^https?:\/\//i.test(link || '');
@@ -277,6 +315,15 @@ export default {
   text-align: left;
   line-height: 1.7;
   overflow: hidden;
+}
+
+.news-hint {
+  font-size: 0.85rem;
+  color: var(--ink-muted, #6b7280);
+}
+
+.news-hint-error {
+  color: #b45309;
 }
 
 /* 只读预览：去掉 mavon-editor 自带的边框、阴影与大片留白 */

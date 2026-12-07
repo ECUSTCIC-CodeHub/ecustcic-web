@@ -171,12 +171,7 @@ export default {
       return `/admin/${this.kind}/${item.id}/edit`;
     },
     summaryOf(item) {
-      if (item.summary) return item.summary;
-      const text = String(item.content || '')
-        .replace(/[#>*`_~!()[\]-]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      return text ? text.slice(0, 60) + (text.length > 60 ? '…' : '') : '暂无正文';
+      return item.summary || item.excerpt || '暂无摘要';
     },
     async remove(item) {
       if (!confirm(`确认删除「${item.title}」吗？删除后不可恢复。`)) return;

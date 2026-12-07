@@ -103,8 +103,8 @@ function isValidKey(key) {
   return !!key && !key.includes('..') && key.startsWith(PREFIX);
 }
 
-// 从文本中提取 /api/activity-image?key=... 里的 key，解码后精确比较，
-// 避免百分号编码/大小写等价形式被漏判。
+// 与 edge-functions/api/activity/[action].js 的 extractImageKeys、后台 StorageList.vue 的
+// extractKeys 同口径：支持 ?key= 与 &key=、截掉 #fragment、还原 %2F 等编码。
 function collectKeys(text) {
   const keys = [];
   const re = /[?&]key=([^&"'\s)>#]+)/g;
@@ -112,26 +112,23 @@ function collectKeys(text) {
   let m;
   while ((m = re.exec(src))) {
     let value = m[1];
-    for (let i = 0; i < 2; i++) {
-      try {
-        const decoded = decodeURIComponent(value);
-        if (decoded === value) break;
-        value = decoded;
-      } catch (e) {
-        break;
-      }
+    try {
+      value = decodeURIComponent(value);
+    } catch (e) {
+      // 非法编码按原样比较
     }
     keys.push(value);
   }
   return keys;
 }
 
-async function loadAllActivities(context) {
-  // 同一 Pages 项目里 KV 已绑定为全局变量时直接读，避免回环 HTTP
+async function loadIndexEntries(context) {
+  // 同一 Pages 项目里 KV 已绑定为全局变量时直接读索引，避免回环 HTTP
   // （也避免 SITE_URL 配错时删除永久不可用）
   if (typeof activities_kv !== 'undefined' && activities_kv && typeof activities_kv.get === 'function') {
     try {
-      const raw = await activities_kv.get('activities:list', 'json');
+      // 索引条目已带 cover 与 imageKeys，不需要读正文
+      const raw = await activities_kv.get('activities:index', 'json');
       // 只有读到非空数组才可信；空/异常值仍回退 HTTP 复核，避免 fail-open 误删
       if (Array.isArray(raw) && raw.length) return raw;
     } catch (e) {
@@ -180,15 +177,16 @@ async function loadAllActivities(context) {
   return body.data.activities || [];
 }
 
-// 从活动/快讯列表里找出引用了该 key 的条目（cover 或正文内嵌图片）。
+// 从活动/快讯索引里找出引用了该 key 的条目（封面或正文内嵌图片）。
+// 索引条目带 imageKeys（服务端从正文提取），不需要拉正文。
 // 任一环节失败都视为"无法确认引用"而拒绝删除。
 async function findReferences(context, key) {
-  const list = await loadAllActivities(context);
+  const list = await loadIndexEntries(context);
   return list
     .filter(item => {
       const keys = new Set([
         ...collectKeys(item.cover),
-        ...collectKeys(item.content),
+        ...(Array.isArray(item.imageKeys) ? item.imageKeys : []),
       ]);
       return keys.has(key);
     })

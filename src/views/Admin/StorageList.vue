@@ -150,19 +150,18 @@ import { getAdminToken, clearAdminToken } from '@/api/adminAuth';
 import { getActivities } from '@/api/edgeActivities';
 import { listBlobs, deleteBlob } from '@/api/storage';
 
-// 从正文/封面 URL 中提取 Blob key：/api/activity-image?key=covers%2Fxxx.jpg
-const IMAGE_URL_RE = /\/api\/activity-image\?key=([^)"'\s<>]+)/g;
+// 与 edge-functions / cloud-functions 的服务端提取口径一致：支持 ?key= 与 &key=、截掉 #fragment
+const IMAGE_KEY_RE = /[?&]key=([^&"'\s)>#]+)/g;
 
 function extractKeys(text) {
   const keys = [];
   if (!text) return keys;
-  IMAGE_URL_RE.lastIndex = 0;
+  IMAGE_KEY_RE.lastIndex = 0;
   let match;
-  while ((match = IMAGE_URL_RE.exec(text)) !== null) {
+  while ((match = IMAGE_KEY_RE.exec(text)) !== null) {
     const raw = match[1];
     if (!raw) continue;
-    // 去掉可能追加的额外参数（如 &cb=123），再还原 %2F
-    let key = raw.split('&')[0];
+    let key = raw;
     try {
       key = decodeURIComponent(key);
     } catch (e) {
@@ -280,7 +279,8 @@ export default {
     buildUsage(items) {
       const usage = {};
       items.forEach(item => {
-        const keys = extractKeys(item.cover).concat(extractKeys(item.content));
+        // 列表接口只返回索引元数据：封面从 URL 里取，正文图片用服务端提取好的 imageKeys
+        const keys = extractKeys(item.cover).concat(item.imageKeys || []);
         Array.from(new Set(keys)).forEach(key => {
           if (!usage[key]) usage[key] = [];
           usage[key].push({
