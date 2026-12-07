@@ -3,7 +3,7 @@ import vue from 'eslint-plugin-vue'
 import globals from 'globals'
 
 export default [
-  { ignores: ['src/admin/**', 'src/assets/js/**', 'dist/**', 'docs/**', 'public/**'] },
+  { ignores: ['src/assets/js/**', 'dist/**', 'docs/**', 'public/**'] },
   js.configs.recommended,
   ...vue.configs['flat/essential'],
   {

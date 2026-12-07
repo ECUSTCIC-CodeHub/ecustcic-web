@@ -11,7 +11,6 @@
 | 主站 | Vue 3.5、Vue Router 4、Vuex 4、Vite 7 | 根目录安装、开发和构建入口；保留 Bootstrap 4 与现有业务调用契约 |
 | 技术文档子站 | VitePress 1.6、Vue 3、Vite | 与主站共用根目录依赖（`vitepress` 在 `devDependencies`），配置在 `docs/.vitepress/`；输出 `dist/tech/`，部署路径为 `/tech/` |
 | 主站内容管理页 | `src/views/Admin/`，主站路由 `/admin` | 随主站一起迁移，使用皮肤站 OAuth 会话与短期管理令牌 |
-| 旧独立后台 | `src/admin/`，Vue 2 / Vue CLI | 保留原项目及其依赖；不属于根目录安装、构建和 lint 范围，不能与主站 `/admin` 混淆 |
 | 后端 | EdgeOne Pages Cloud Functions / Edge Functions | 根目录构建不会把函数改写成 Vite API；继续使用现有 OAuth、KV 和 Blob 接口 |
 
 ## 项目结构
@@ -23,7 +22,6 @@
 ├── src/
 │   ├── api/             # 同源函数与第三方服务的调用封装
 │   ├── views/Admin/     # 当前主站内容管理页
-│   ├── admin/           # 保留的旧独立后台项目
 │   └── data/            # 电竞等静态数据
 ├── docs/
 │   ├── .vitepress/      # VitePress 配置、主题与样式，输出到根目录 dist/tech
@@ -67,7 +65,7 @@ npm run serve
 | `npm run preview` | 预览已有 `dist`；不执行构建，也不启动 EdgeOne 函数 |
 | `npm test` | 运行表单字段与提交边界、开发代理 HTTP/WebSocket 回归测试 |
 | `npm run test:browser` | 独立浏览器回归；需要浏览器，可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定本机 Chromium |
-| `npm run lint` | 检查主站、脚本和 Vite / ESLint 配置；不检查旧后台与文档站配置 |
+| `npm run lint` | 检查主站、脚本、测试、Edge Functions 与 Vite / ESLint 配置；不检查文档站配置 |
 
 直接执行 `vitepress build docs` 只运行 VitePress，不执行根目录的后处理与 sitemap 生成。需要完整站点产物时使用 `npm run build:edge` 或 `npm run build`；单独执行 `vite build` 会重建 `dist`，不能替代完整构建。
 
