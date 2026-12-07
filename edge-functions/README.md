@@ -12,8 +12,9 @@
 //    （命名空间名仅支持字母、数字、下划线，不支持连字符）
 // 4. 将命名空间绑定到本项目（ecustcic-web），
 //    变量名必须填：activities_kv（与 edge-functions 中代码引用一致）
-//    同一个命名空间同时存放活动内容（activities:list）与报修数据
-//    （repair:orders / repair:rate），不需要新增绑定
+//    同一个命名空间同时存放活动（activities:index + activity:<id>）与报修
+//    数据（repair:index + repair:<id> + repair:rate），不需要新增绑定；
+//    旧版单键 activities:list / repair:orders 只用于迁移，迁移后会被删除
 // 5. 在项目的「环境变量」中添加：
 //    OAUTH_STATE_SECRET = <随机长字符串，必填>
 //    （会话与管理令牌的签名密钥；未配置时 /api/auth/* 直接返回 500）
@@ -32,11 +33,18 @@
 //   GET  /api/activity/detail?id=xxx          单条详情（隐藏条目同样需要 token）
 //   POST /api/activity/all                    新增/更新（需 Authorization: Bearer <管理令牌>）
 //   DELETE /api/activity/detail?id=xxx        删除（同样需鉴权）
+//   POST   /api/activity/migrate              旧版单键迁移为索引 + 单条键（需鉴权，幂等）
 //
+// 存储：activities:index 存列表元数据（含 hasContent / excerpt / imageKeys），
+//       activity:<id> 存完整记录（含 content）。列表接口不返回正文，详情才返回；
+//       迁移短期键：activities:migrating（租约，60 秒）、activities:migrateFailed（失败冷却，30 秒）
+//       旧键 activities:list 只在写入口或 POST /api/activity/migrate 时迁移；
+//       读接口只做内存转换、不写 KV。迁移用租约键 activities:migrating（60 秒）
+//       与失败冷却键 activities:migrateFailed（30 秒），迁移期间写入返回 503。
 // 数据字段：
 //   id / kind / title / date / author
 //   cover    封面 URL，可空（首页列表不使用封面，详情页与活动回顾卡片使用）
-//   summary  列表摘要，可空（后台列表会从 content 截取）
+//   summary  列表摘要，可空（后台列表另用服务端生成的 excerpt 兜底）
 //   content  Markdown 正文
 //   link     非空即外链型条目，前台卡片直接跳转该地址（如「MC服务器上线」）
 //   hidden   是否在前台隐藏（草稿/下架）
@@ -51,14 +59,22 @@
 //   GET    /api/repair/challenge              算术验证码（公开，token 有效期 5 分钟）
 //   POST   /api/repair/new                    提交报修单（公开）
 //   GET    /api/repair/list                   列表（?status=pending|processing|done|all
-//                                             &keyword=&limit=&offset=，需管理令牌；
+//                                             &keyword=&from=&to=&limit=&offset=，需管理令牌；
+//                                             from/to 为北京时间 YYYY-MM-DD（含首尾），
 //                                             limit 缺省 50、最大 200，offset 缺省 0）
 //   POST   /api/repair/update                 更新状态 / 处理备注（需管理令牌，仅接受 JSON）
 //   DELETE /api/repair/detail?id=xxx          删除（需管理令牌）
+//   POST   /api/repair/batch                  批量改状态（JSON { ids, status }，≤200 条，需管理令牌）
+//   DELETE /api/repair/batch?ids=1,2          批量删除（≤200 条，需管理令牌）
+//   POST   /api/repair/migrate                旧版单键迁移为索引 + 单条键（需管理令牌，幂等）
 //
-// KV 键（与活动内容共用 activities_kv 命名空间）：
-//   repair:orders  报修单数组，新单在前，最多保留 2000 条，超出丢弃最旧记录并告警丢弃条数
+// KV 键（与活动共用 activities_kv 命名空间）：
+//   repair:index   列表元数据，新单在前，最多保留 2000 条，超出丢弃最旧记录并同步删单条键
+//   repair:<id>    单条完整记录；列表只对当前页并发读取（每批最多 25 个请求）
 //   repair:rate    { [ipHash]: [时间戳, ...] }，写入前清理 1 小时前的条目
+//   迁移短期键：repair:migrating（租约，60 秒）、repair:migrateFailed（失败冷却，30 秒）
+//   旧键 repair:orders 只在写入口或 POST /api/repair/migrate 时迁移；读接口只做内存转换、
+//   不写 KV。迁移用租约键 repair:migrating 与 30 秒失败冷却，迁移期间写入返回 503
 //
 // 限制：同一学工号 10 分钟内再次提交需要验证码（提示「该学工号刚刚提交过报修，
 // 无需重复提交」）；非白名单 IP 10 分钟内已有成功提交时再次提交也要验证码
@@ -96,9 +112,9 @@
 // ## 注意事项
 //
 // - KV 为最终一致（≤ 60 秒全球同步），更新后极短时间内可能读到旧值
-// - activities:list、repair:orders、repair:rate 都是整键读改写，不是事务：
-//   并发提交或后台同时处理时，后写入的一方会覆盖前一次的结果，
-//   极端情况下可能丢单或漏计频控，报修量级可接受
+// - activities:index、repair:index、repair:rate 都是整键读改写，不是事务：
+//   并发提交或后台同时处理时，后写入的一方会覆盖前一次的结果；activity:<id>、
+//   repair:<id> 各自独立不会互相覆盖，极端情况下可能留下索引写失败导致的孤儿单条键
 // - 报修与活动两个函数里的 isAdmin / corsHeaders / HMAC 工具同构，
 //   修改鉴权或 CORS 时必须同步（两套运行时，暂不抽公共模块）
 // - 客户端 IP 依次取 eo-connecting-ip、x-real-ip、x-forwarded-for 最后一段；
@@ -107,4 +123,7 @@
 // - 写入频率：首页每 5-10 分钟轮询一次足够，避免高频读（KV 无需担心，
 //   但 edge function 有 CPU 200ms 限制，本用例足够）
 // - 本地开发：edgeone pages link 绑定项目后，edgeone pages dev 即可本地测试
+// - 旧数据迁移：部署后建议先调用 POST /api/activity/migrate 与 POST /api/repair/migrate
+//   （带管理令牌）完成迁移，再放开写入；迁移进行中或失败冷却期内写入返回 503，
+//   读接口不受影响（索引缺失时按旧数组内存返回）
 //

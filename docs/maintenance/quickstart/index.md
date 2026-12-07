@@ -121,7 +121,7 @@ edge-functions/                 # V8 Edge Functions
 后台入口 `/admin`，需要 ECUSTMC 皮肤站账号且 `permission >= 1`。流程是：皮肤站登录 → 会话 Cookie → `/api/auth/token` 兑换 2 小时管理令牌 → 发布内容、上传图片。
 
 - 前台：`/activities` 活动回顾、`/news` 快讯、`/activity/:id` 详情，首页顶部展示最新条目
-- 数据：Edge Function + KV（控制台绑定变量名 `activities_kv`，数据存在 `activities:list`）
+- 数据：Edge Function + KV（控制台绑定变量名 `activities_kv`；活动与报修单按「索引 + 单条键」存储，旧版单键由迁移接口或首次写入时自动迁移，读接口不会触发迁移）
 - 图片：Cloud Function + Blob 存储（store 名 `activity-covers`，只允许 `covers/` 前缀）
 
 管理令牌有两种：

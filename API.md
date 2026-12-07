@@ -49,7 +49,7 @@ OAuth 回调使用服务端 `${SITE_URL}/api/auth/callback`，不因 Vite 代理
 | `BS_OAUTH_SCOPE` | 默认 `User.Read`；显式空字符串时发送空的 `scope=` |
 | `MACHINE_TOKEN` | 可选机器凭据，用于脚本访问管理接口；不由 `/api/auth/token` 下发给浏览器 |
 | `MAKERS_MODELS_KEY` | AI 检测必需的服务端上游密钥；缺失时检测接口返回 500 |
-| `activities_kv` | 平台 KV 命名空间绑定的全局变量，内容键为 `activities:list`、`repair:orders`、`repair:rate`；不是前端环境变量 |
+| `activities_kv` | 平台 KV 命名空间绑定的全局变量：`activities:index`、`activity:<id>`、`repair:index`、`repair:<id>`、`repair:rate`，以及迁移用的短期键 `activities:migrating`、`activities:migrateFailed`、`repair:migrating`、`repair:migrateFailed`；旧键 `activities:list`、`repair:orders` 仅用于迁移；不是前端环境变量 |
 
 Blob 函数使用名为 `activity-covers` 的 store，只处理 `covers/` 前缀。服务端变量配置在 EdgeOne 函数环境中，不要加 `VITE_` / `VUE_APP_` 前缀。历史 `ADMIN_TOKEN` 不属于当前管理认证接口。
 
@@ -96,14 +96,15 @@ Blob 函数使用名为 `activity-covers` 的 store，只处理 `covers/` 前缀
 | `GET /api/activity/detail` | `id` 指定条目；读取隐藏条目还需 `includeHidden=1` | 普通内容公开；隐藏内容需管理 Bearer 且显式请求隐藏条目 |
 | `POST /api/activity/all` | JSON 字段见下表 | 管理 Bearer |
 | `DELETE /api/activity/detail` | 必填 `id`，无请求体 | 管理 Bearer |
+| `POST /api/activity/migrate` | 无请求体；把旧版单键 `activities:list` 迁移为索引 + 单条键，幂等 | 管理 Bearer |
 
 列表成功示例：
 
 ```json
-{"ret":0,"data":{"activities":[{"id":1,"kind":"activity","title":"活动示例","date":"2026-12-04","author":"CIC","cover":"","summary":"活动摘要","content":"# 活动详情","link":"","hidden":false,"createdAt":"2026-12-04T00:00:00.000Z","updatedAt":"2026-12-04T00:00:00.000Z"}],"total":1,"hiddenIncluded":false}}
+{"ret":0,"data":{"activities":[{"id":1,"kind":"activity","title":"活动示例","date":"2026-12-04","author":"CIC","cover":"","summary":"活动摘要","link":"","hidden":false,"hasContent":true,"excerpt":"活动详情","imageKeys":[],"createdAt":"2026-12-04T00:00:00.000Z","updatedAt":"2026-12-04T00:00:00.000Z"}],"total":1,"hiddenIncluded":false}}
 ```
 
-列表按日期倒序；`total` 是按类型筛选后、应用 `limit` 前的条数。未传有效正数 `limit` 时返回全部匹配条目。旧记录缺少 `kind` 时视为 `activity`，缺少 `link/hidden` 时视为空字符串 / false。
+列表按日期倒序；`total` 是按类型筛选后、应用 `limit` 前的条数。未传有效正数 `limit` 时返回全部匹配条目。**列表不再返回 `content`**，正文只在 `GET /api/activity/detail` 返回；列表用 `hasContent` 表示是否有正文、`excerpt`（正文纯文本前 120 字符）供后台摘要兜底、`imageKeys`（正文内嵌的 `covers/` 图片 key）供图片引用统计。旧记录缺少 `kind` 时视为 `activity`，缺少 `link/hidden` 时视为空字符串 / false。
 
 | POST 字段 | 要求与行为 |
 |---|---|
@@ -131,6 +132,8 @@ POST 与详情 GET 的成功结构均为 `{"ret":0,"data":{…完整条目…}}`
 
 DELETE 成功为 `{"ret":0,"msg":"deleted"}`。无授权访问隐藏列表或管理写入返回 401；普通详情请求不会因仅附带 Bearer 就显示草稿，未匹配可见条目时返回 404。动态 JSON 设置 `Cache-Control: no-store`。
 
+存储拆成索引与单条键：`activities:index` 存列表元数据（含 `hasContent`、`excerpt`、`imageKeys`），`activity:<id>` 存完整记录（含 `content`）。保存时先写单条键再更新索引，索引永不包含正文；删除时先移出索引再删单条键。旧版单键 `activities:list` 的迁移只在写入口或显式 `POST /api/activity/migrate` 时执行：读完旧数组后逐条写 `activity:<id>`、二次确认索引仍不存在再写索引、最后删旧键。读接口绝不写 KV——索引缺失时只在内存里把旧数组转成索引条目返回，因此部署后到迁移完成前列表依旧可读。迁移使用租约键 `activities:migrating`（60 秒过期）与失败冷却键 `activities:migrateFailed`（30 秒），迁移进行中或冷却期内的写入返回 503 `数据正在迁移，请稍后再试`；迁移失败返回 500 `服务暂时不可用`。索引已存在时 `migrate` 返回 `skipped` 并清理残留旧键，可重复调用。
+
 ## 报修
 
 实现：`edge-functions/api/repair/[action].js`。旧报修后端已不存在，`/api/repair/*` 由该 Edge Function 提供；未命中的路径仍会由 `edgeone.json` 的 SPA 回退返回 `index.html`。
@@ -142,6 +145,9 @@ DELETE 成功为 `{"ret":0,"msg":"deleted"}`。无授权访问隐藏列表或管
 | `GET /api/repair/list` | 管理 Bearer | 查询参数 `status`、`keyword`、`limit`、`offset` |
 | `POST /api/repair/update` | 管理 Bearer | JSON：`id`、`status`、可选 `staffNote`；仅接受 `application/json` |
 | `DELETE /api/repair/detail` | 管理 Bearer | 必填查询参数 `id`，无请求体 |
+| `POST /api/repair/migrate` | 管理 Bearer | 无请求体；把旧版单键 `repair:orders` 迁移为索引 + 单条键，幂等 |
+| `POST /api/repair/batch` | 管理 Bearer | JSON：`ids`、`status`；仅接受 `application/json`；一次最多 200 条 |
+| `DELETE /api/repair/batch` | 管理 Bearer | 必填查询参数 `ids`（逗号分隔，一次最多 200 条），无请求体 |
 
 `POST /api/repair/new` 与 `POST /api/repair/update` 只接受 `Content-Type: application/json`（允许带 `charset` 参数），其它类型直接返回 415，不读取请求体。
 
@@ -183,13 +189,15 @@ DELETE 成功为 `{"ret":0,"msg":"deleted"}`。无授权访问隐藏列表或管
 | 413 | 无 | 请求体过大 | 请求体超过 8 KiB |
 | 415 | 无 | 请求格式错误 | `new` / `update` 的 `Content-Type` 不是 `application/json` |
 | 429 | `too_many_requests` | 提交太频繁了，请稍后再试 | 同一 `ipHash` 10 分钟内提交已达 15 次；取不到 IP 时共享 `unknown` 桶达 30 次；白名单 IP 不计数 |
-| 500 | 无 | 服务暂时不可用 | KV 读取失败或 `repair:orders` / `repair:rate` 值形状损坏 |
+| 500 | 无 | 服务暂时不可用 | KV 读取失败或索引 / 计数键（`repair:index`、`repair:rate`）值形状损坏；单条键 `repair:<id>` 损坏按缺失处理（列表用索引兜底、更新时重建并告警），不返回 500 |
+| 503 | 无 | 数据正在迁移，请稍后再试 | 首次写入需要迁移旧键，迁移进行中或失败后的 30 秒冷却期 |
 | 503 | 无 | 验证码服务未配置，请联系管理员 | 需要验证码但 `OAUTH_STATE_SECRET` 缺失 |
 | 401 | 无 | `unauthorized` | `list`、`update`、`detail` 未通过管理鉴权 |
-| 400 | 无 | `status 取值不合法`、`id 参数不合法`、`缺少 id 参数`、`处理备注不能超过500个字符` | 管理接口参数错误 |
+| 400 | 无 | `status 取值不合法`、`id 参数不合法`、`id 数量不能超过 200`、`缺少 id 参数`、`处理备注不能超过500个字符` | 管理接口参数错误 |
+| 400 | 无 | `日期格式不正确`、`起始日期不能晚于结束日期` | `from` / `to` 非法或区间倒置 |
 | 404 | 无 | `未找到该报修单`、`接口不存在` | `id` 不存在或 `[action]` 未匹配 |
 
-`GET /api/repair/list` 的 `status` 缺省 `all`，也接受 `pending`、`processing`、`done`；`keyword` 对 `name`、`studentNumber`、`description` 做忽略大小写的包含匹配；`limit` 缺省 50、最大 200，`offset` 缺省 0；非数字或负数回落到缺省值（`limit` 为 0 也回落 50），小数向下取整。列表按 `createdAt` 倒序（同时间按 `id` 倒序），`total` 为过滤后、应用分页前的条数，响应中的 `limit`、`offset` 为服务端实际生效的值：
+`GET /api/repair/list` 的 `status` 缺省 `all`，也接受 `pending`、`processing`、`done`；`from`、`to` 为北京时间 `YYYY-MM-DD` 日期（含首尾当天，按创建时间过滤，空串表示不限；格式非法返回 400 `日期格式不正确`，`from > to` 返回 400 `起始日期不能晚于结束日期`）；`keyword` 对 `name`、`studentNumber`、`description` 做忽略大小写的包含匹配；`limit` 缺省 50、最大 200，`offset` 缺省 0；非数字或负数回落到缺省值（`limit` 为 0 也回落 50），小数向下取整。单次列表请求的 KV 读取次数约为 `limit + 1`（索引 1 次 + 当前页每条一次，每批最多 25 个并发）。列表按 `createdAt` 倒序（同时间按 `id` 倒序），`total` 为过滤后、应用分页前的条数，响应中的 `limit`、`offset` 为服务端实际生效的值：
 
 ```json
 {"ret":0,"data":{"orders":[{"id":1767000000000,"name":"张三","studentNumber":"12345678","computer":"ThinkPad X1","description":"无法开机","mobilephone":"13800138000","qqNumber":"","status":"pending","staffNote":"","createdAt":"2026-12-07T02:00:00.000Z","updatedAt":"2026-12-07T02:00:00.000Z","handledAt":null}],"total":1,"limit":50,"offset":0}}
@@ -197,15 +205,21 @@ DELETE 成功为 `{"ret":0,"msg":"deleted"}`。无授权访问隐藏列表或管
 
 `POST /api/repair/update` 的 `id` 必须是数字或纯数字字符串，其它值（例如 `"undefined"`）返回 400 和 `id 参数不合法`，不参与记录匹配；`status` 只能是三态之一，`staffNote` 最多 500 字符；`status` 变为 `done` 时写入 `handledAt`（重复置为 `done` 不刷新首次时间），回退为其它状态时置 `null`；省略 `staffNote` 时保留原值。成功返回 `{"ret":0,"data":{…完整记录…}}`，同样不含 `ipHash`。`DELETE /api/repair/detail` 的 `id` 同样要求数字或纯数字字符串，缺少时返回 `缺少 id 参数`，格式非法返回 `id 参数不合法`；删除成功返回 `{"ret":0,"msg":"deleted"}`。
 
+批量操作：`POST /api/repair/batch` 的 `ids` 为 1 至 200 个合法 id，`status` 必须是三态之一；只更新存在的记录，返回 `{"ret":0,"data":{"updated":N,"missing":[...]}}`，`missing` 为字符串数组，`handledAt` 语义与单条更新一致。若部分单条键写入失败会返回 500，此时索引可能还没更新，重试即可（单条键写入幂等）。`DELETE /api/repair/batch?ids=1,2,3` 同样最多 200 个 id，返回 `{"ret":0,"data":{"deleted":N,"missing":[...]}}`（`missing` 为字符串数组）；重复 id 只计一次。id 数量超过 200 返回 400 `id 数量不能超过 200`，非数组 / 空数组 / 任一 id 非法返回 400，缺少 `ids` 返回 400 `缺少 id 参数`。响应只含计数与缺失 id，不含任何记录字段。
+
+导出表格由后台页面前端生成 CSV（不在服务端提供下载接口）：列包括提交时间、姓名、学工号、电脑型号、问题描述、手机号、QQ、状态、处理备注、完成时间，UTF-8 BOM 便于 Excel 打开；有选中条目时只导出选中项，否则按当前筛选条件分页拉取全部（最多 2000 条）。
+
 存储复用已绑定到全局变量 `activities_kv` 的 KV 命名空间，不需要新增绑定：
 
-- `repair:orders`：JSON 数组，新单在前，最多保留 2000 条，超出丢弃最旧记录并输出丢弃条数的告警日志（不含记录内容）。
+- `repair:index`：JSON 数组，新单在前，只存 `id`、`name`、`studentNumber`、`description`、`status`、`createdAt`、`updatedAt`、`handledAt`，最多 2000 条；超出时丢弃最旧条目并同步删除对应 `repair:<id>`，告警只输出丢弃条数（不含记录内容）。
+- `repair:<id>`：单条完整记录（含 `computer`、联系方式、`staffNote`、`ipHash`）。列表只对当前页并行读取单条键（每批最多 25 个请求），单条键缺失时用索引字段兜底。
+- 旧版单键 `repair:orders`：迁移只在写入口或显式 `POST /api/repair/migrate` 时执行（写单条键 → 二次确认索引仍不存在再写索引 → 删旧键）；读接口不写 KV，索引缺失时用内存旧数组返回。迁移使用租约键 `repair:migrating`（60 秒过期）与失败冷却（30 秒），迁移进行中或冷却期内的写入返回 503 `数据正在迁移，请稍后再试`；迁移失败返回 500。索引已存在时 `migrate` 返回 `skipped` 并清理残留旧键。
 - `repair:rate`：JSON 对象 `{ [ipHash]: [时间戳, ...] }`，每次写入前清理 1 小时前的条目，用于 IP 频控。
 - `ipHash` 由客户端 IP 计算：依次取 `eo-connecting-ip`、`x-real-ip`、`x-forwarded-for` 的最后一段非空值（代理会把自己追加到 XFF 末尾，第一段可被客户端伪造），得到 32 位 SHA-256 十六进制前缀，只用于服务端频控，不出现在任何响应里。三者都缺失时按共享固定桶 `unknown` 计数，阈值放宽到 30 次，不再跳过频控。
 - IP 冷却：非白名单 IP 10 分钟内已有成功提交时，再次提交需要验证码（`captcha_required`，消息为「该网络刚刚提交过报修，请填写验证码后继续」）；同一学工号冷却优先，命中时消息为「该学工号刚刚提交过报修，无需重复提交」。`unknown` 兜底桶不启用 IP 冷却，避免平台 IP 头缺失时把所有用户当成同一个 IP。
 - IP 白名单（代码常量 `TRUSTED_CIDRS`，修改需改代码重新部署）：`210.51.42.0/24`、`210.13.73.32/28`、`58.246.50.1/25`、`202.120.96.0/20`、`59.78.88.0/21`、`59.78.96.0/20`、`175.185.0.0/20`、`49.52.32.0/20`、`219.220.218.0/23`、`219.220.220.0/22`、`180.169.49.128/25`、`116.247.126.120/29`、`116.236.209.128/26`、`116.236.209.192/26`、`116.228.3.0/28`、`116.228.241.0/24`、`101.230.76.128/25`、`114.94.170.64/26`、`2408:860c:0:9300::/56`、`2408:860c:91::/48`、`2408:860c:40::/48`、`2001:da8:8007::/48`、`240c:0704::/32`、`240e:0688:0044::/48`、`240e:0688:0043::/48`、`240e:0688:0048::/48`。命中后跳过 IP 频控与 IP 验证码（校园网共享 NAT，不能按单 IP 计），但仍受学工号冷却、字段校验与蜜罐约束。IPv4 网段按前缀归一化（如 `58.246.50.1/25` 等价于 `58.246.50.0/25`），支持压缩写法的 IPv6、zone id 与 IPv4-mapped IPv6。
 - 键不存在按空数据处理；键存在但形状不对（`repair:orders` 不是数组、`repair:rate` 不是对象）视为数据损坏，直接返回 500 `服务暂时不可用`，日志只记录简短原因，不记录请求体与个人信息。
-- KV 为最终一致（约 60 秒同步），两个键都是整键读改写、不是事务：并发提交或后台同时处理时，后写入的一方会覆盖前一次结果，不提供强一致保证。
+- KV 为最终一致（约 60 秒同步）。`activities:index`、`repair:index`、`repair:rate` 仍是整键读改写、不是事务：并发提交或后台同时处理时，索引 / 计数可能互相覆盖；`activity:<id>`、`repair:<id>` 各自独立，不会互相覆盖，极端情况下可能出现索引写失败留下的孤儿单条键（不可见，后续同 id 写入会覆盖）。不提供强一致保证。
 
 `/api/repair/*` 的 CORS 与活动接口一致：仅在 `Origin` 匹配 `SITE_URL` 时回显来源，允许 `Content-Type, Authorization`，`OPTIONS` 返回 204。所有响应设置 `Cache-Control: no-store`。
 
@@ -234,7 +248,7 @@ DELETE 成功为 `{"ret":0,"msg":"deleted"}`。无授权访问隐藏列表或管
 {"ret":0,"data":{"blobs":[{"key":"covers/example.jpg","size":1024}],"total":1,"truncated":false}}
 ```
 
-DELETE 成功为 `{"ret":0,"msg":"deleted","data":{"key":"covers/example.jpg"}}`。服务端检查公开内容与草稿的封面、正文引用；被引用时返回 409，例如：
+DELETE 成功为 `{"ret":0,"msg":"deleted","data":{"key":"covers/example.jpg"}}`。服务端读取 `activities:index` 的 `cover` 与 `imageKeys` 核对公开内容与草稿的图片引用；被引用时返回 409，例如：
 
 ```json
 {"ret":1,"msg":"该文件被 1 条内容引用，禁止删除","data":{"refs":[{"id":1,"title":"活动示例"}]}}
