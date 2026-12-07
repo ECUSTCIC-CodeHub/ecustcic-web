@@ -300,6 +300,8 @@ export default {
 
 .meta {
   min-width: 0;
+  /* 内容列标题与摘要统一左对齐，不继承后台全局居中 */
+  text-align: left;
 }
 
 .item-title {

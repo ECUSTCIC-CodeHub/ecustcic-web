@@ -45,7 +45,30 @@ function routeApi(route) {
     return route.fulfill({ json: { ret: 0, data: { token: "test-token", expiresIn: 600 } } });
   }
   if (url.pathname === "/api/activity/all") {
-    return route.fulfill({ json: { ret: 0, data: { activities: [], total: 0 } } });
+    return route.fulfill({
+      json: {
+        ret: 0,
+        data: {
+          activities: [
+            {
+              id: 1,
+              kind: "activity",
+              title: "震惊，CIC狂发一亿鲸元券",
+              date: "2026-12-01",
+              author: "CIC",
+              cover: "",
+              summary: "百团大战迎新活动",
+              link: "",
+              hidden: false,
+              hasContent: true,
+              excerpt: "百团大战迎新活动",
+              imageKeys: []
+            }
+          ],
+          total: 1
+        }
+      }
+    });
   }
   if (request.resourceType() === "script") {
     return route.fulfill({ contentType: "application/javascript", body: "" });
@@ -82,5 +105,27 @@ test("活动编辑器左对齐，mavon 工具栏图标不被 Font Awesome 覆盖
   assert.notEqual(icon.content, "normal");
   assert.match(icon.fontFamily, /fontello/);
 
+  assert.deepEqual(errors, []);
+});
+
+test("活动管理内容列的标题与摘要都左对齐", { timeout: 60000 }, async t => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  t.after(() => context.close());
+  await context.route("**/*", routeApi);
+  const page = await context.newPage();
+  const errors = [];
+  page.setDefaultTimeout(15000);
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (message.text().startsWith("[Vue warn]")) errors.push(message.text());
+  });
+
+  await page.goto(`${origin}/admin/activity`);
+  await page.locator(".item-title").waitFor();
+
+  for (const selector of [".meta", ".item-title", ".item-summary"]) {
+    const align = await page.locator(selector).evaluate(el => getComputedStyle(el).textAlign);
+    assert.equal(align, "left", selector);
+  }
   assert.deepEqual(errors, []);
 });
