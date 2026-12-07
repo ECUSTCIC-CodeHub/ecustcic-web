@@ -396,6 +396,7 @@ export default {
   gap: 1rem;
   flex-wrap: wrap;
   margin-bottom: 1rem;
+  text-align: left;
 }
 
 .list-title {
@@ -403,11 +404,13 @@ export default {
   font-weight: 700;
   margin-bottom: 0.25rem;
   color: var(--ink, #1f2937);
+  text-align: left;
 }
 
 .list-desc {
   font-size: 0.88rem;
   color: var(--ink-muted, #6b7280);
+  text-align: left;
 }
 
 .stats {
