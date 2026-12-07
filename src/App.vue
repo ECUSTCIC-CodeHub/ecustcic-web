@@ -93,8 +93,8 @@
                     <a class="dropdown-item" href="/user/info">
                       <i class="fa fa-info-circle fa-fw mr-2"></i>个人信息
                     </a>
-                    <a v-if="bsUser.isAdmin" class="dropdown-item" href="/admin/activity">
-                      <i class="fa fa-gear fa-fw mr-2"></i>活动管理
+                    <a v-if="bsUser.isAdmin" class="dropdown-item" href="/admin">
+                      <i class="fa fa-gear fa-fw mr-2"></i>管理后台
                     </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="/api/auth/logout">

@@ -160,12 +160,19 @@ function jsonNoStore(data, status = 200) {
 
 // 登录成功后跳回的默认页面
 const AFTER_LOGIN_PATH = '/user/info';
+// 登录页不能作为登录后的落地页，否则表现为“登录完还停在登录页”
+const LOGIN_PATH = '/user/login';
+const ADMIN_HOME = '/admin';
 
 // 校验并归一化前端通过 ?redirect= 带入的回跳地址，防止开放重定向：
 //   - 必须是本站相对路径（以单个 / 开头，拒绝 //、/\、绝对 URL）
 //   - 不含空白字符与反斜杠，长度受限
 //   - 非可见 ASCII 字符（如中文）做百分号编码，保证 Location 头合法
 // 校验失败一律回退到 AFTER_LOGIN_PATH。
+function isLoginPage(path) {
+  return String(path).split(/[?#]/)[0] === LOGIN_PATH;
+}
+
 function sanitizeRedirect(input) {
   if (typeof input !== 'string') return AFTER_LOGIN_PATH;
   if (input.length === 0 || input.length > 512) return AFTER_LOGIN_PATH;
@@ -337,13 +344,18 @@ export async function onRequestGet(context) {
 
     // 跳回登录前的页面（从 state 中解出）；state Cookie 本身 Max-Age 只有
     // 600 秒，不必在这里清除。
+    // 回跳地址就是登录页时（从导航栏直接点登录），按角色改落到后台或个人页。
     // 注意：这里只能用对象形式下发单个 Set-Cookie。
     // 平台适配层可能用 headers.entries() 拼头部，写成数组/多条 Set-Cookie 会被合并成一条，
     // 导致会话 Cookie 被浏览器丢弃（表现为登录后 /api/auth/me 仍然 401）。
+    const target = unpackState(state);
+    const location = isLoginPage(target)
+      ? (isAdmin ? ADMIN_HOME : AFTER_LOGIN_PATH)
+      : target;
     return new Response(null, {
       status: 302,
       headers: {
-        Location: unpackState(state),
+        Location: location,
         'Set-Cookie': setCookieHeader(COOKIE_NAME, session, SESSION_MAX_AGE, request, env),
         'Cache-Control': 'no-store',
       },

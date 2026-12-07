@@ -1,6 +1,10 @@
 <template>
   <div class="container px-5 pt-3 pb-5" id="login">
     <Loading />
+
+    <p v-if="checking" class="login-checking text-center text-muted py-5">正在确认登录状态…</p>
+
+    <template v-else>
     <AnimWords text="Login" :animation="false" />
     <p class="lead text-muted text-center mb-4">
       使用 ECUSTMC 账号登录
@@ -14,6 +18,7 @@
     <div class="text-center text-muted small mt-4">
       <a href="https://mcskin.ecustvr.top/" target="_blank" rel="noopener">ECUSTMC 用户中心主页</a>
     </div>
+    </template>
     <!-- <div class="row mb-3">
       <div class="col-md-2 offset-md-2">
         <label class="form-control" onselectstart="return false;" for="username">用户名</label>
@@ -129,16 +134,46 @@
 <script>
 import Loading from "@/components/Loading.vue";
 import AnimWords from "@/components/AnimWords.vue";
-import { loginUrl } from "@/api/adminAuth";
+import { fetchCurrentUser, loginUrl } from "@/api/adminAuth";
 
 export default {
   components: {
     Loading,
     AnimWords
   },
+  data() {
+    return {
+      // 已登录时不再展示登录按钮，避免"登录完还停在登录页"
+      checking: true
+    };
+  },
+  async created() {
+    const user = await fetchCurrentUser();
+    if (!user) {
+      this.checking = false;
+      return;
+    }
+    this.$router.replace(this.landingFor(user));
+  },
+  methods: {
+    // 登录后的落地页：显式 redirect 优先；否则管理员进后台、普通用户进个人信息
+    landingFor(user) {
+      const redirect = this.$route.query && this.$route.query.redirect;
+      if (
+        typeof redirect === "string" &&
+        redirect.startsWith("/") &&
+        !redirect.startsWith("//") &&
+        !redirect.startsWith("/user/login")
+      ) {
+        return redirect;
+      }
+      return user.isAdmin ? "/admin" : "/user/info";
+    }
+  },
   computed: {
     // 登录成功后跳回的目标：优先取 ?redirect=，否则回原页面。
-    // 用 computed 以响应站内路由跳转带来的 query 变化
+    // 用 computed 以响应站内路由跳转带来的 query 变化。
+    // 缺省传当前页（登录页）时由服务端按角色改落到后台或个人页。
     loginHref() {
       const redirect = this.$route.query && this.$route.query.redirect;
       return loginUrl(typeof redirect === "string" ? redirect : undefined);

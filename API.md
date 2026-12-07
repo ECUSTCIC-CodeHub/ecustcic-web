@@ -77,12 +77,12 @@ Blob 函数使用名为 `activity-covers` 的 store，只处理 `covers/` 前缀
 | 路径 | 查询字段与认证 | 响应示例 |
 |---|---|---|
 | `/api/auth/login` | 可选 `redirect`：站内绝对路径，如 `/admin`；无需预先登录 | `302`，`Location` 指向皮肤站授权地址，设置有效期 600 秒的 `cic_oauth_state` Cookie |
-| `/api/auth/callback` | OAuth 返回的 `code`、`state`；必须与临时 Cookie 校验一致 | `302`，设置 `cic_session`，`Location: /admin`（取决于合法 redirect） |
+| `/api/auth/callback` | OAuth 返回的 `code`、`state`；必须与临时 Cookie 校验一致 | `302`，设置 `cic_session`；`Location` 见下方回调落地规则 |
 | `/api/auth/me` | `cic_session` | `{"ret":0,"data":{"uid":1,"nickname":"示例用户","email":"user@example.com","avatar":"https://skin.example.com/avatar/1","isAdmin":true}}` |
 | `/api/auth/token` | `cic_session`；回源皮肤站确认 `permission >= 1` | `{"ret":0,"data":{"token":"adm.<payload>.<signature>","expiresIn":7200}}` |
 | `/api/auth/logout` | 不要求有效登录；清除会话 Cookie | `302`，`Location: /`，`cic_session` 的 `Max-Age=0` |
 
-`redirect` 缺省或不合法时跳转 `/user/info`，不能传站外 URL。`me/token` 未登录或会话过期返回 401，例如 `{"ret":1,"msg":"not_logged_in"}`；非管理员兑换令牌返回 403 和 `forbidden`。`token` 回源权限校验失败时返回 401 和 `session_expired`。
+回调落地规则：`redirect` 必须是站内相对路径（以单个 `/` 开头，拒绝 `//`、反斜杠、空白字符和站外 URL，长度不超过 512），非可见 ASCII 字符会被百分号编码。显式合法的 `redirect` 优先回跳；`redirect` 缺省或不合法时落到 `/user/info`；回跳地址就是登录页 `/user/login` 时（导航栏直接点登录），按身份改落到 `/admin`（管理员）或 `/user/info`（普通用户）。`me/token` 未登录或会话过期返回 401，例如 `{"ret":1,"msg":"not_logged_in"}`；非管理员兑换令牌返回 403 和 `forbidden`。`token` 回源权限校验失败时返回 401 和 `session_expired`。
 
 管理令牌由服务端签发，有效期 7200 秒；`adminAuth.js` 只在内存缓存，缓存上限 30 分钟并提前 60 秒过期，页面刷新后重新兑换。不写入 localStorage / sessionStorage，不返回皮肤站 access_token。
 
