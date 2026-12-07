@@ -3,7 +3,7 @@
     <div class="list-head">
       <div>
         <h3 class="list-title">报修单管理</h3>
-        <p class="list-desc mb-0">服务部处理记录，按学号与状态筛选</p>
+        <p class="list-desc mb-0">服务部处理记录，按学号、状态与提交日期筛选</p>
       </div>
     </div>
 
@@ -34,12 +34,85 @@
       </button>
     </div>
 
+    <div class="date-toolbar" role="group" aria-label="日期范围筛选">
+      <label class="date-field">
+        <span class="date-label">开始日期</span>
+        <input
+          v-model="dateFrom"
+          type="date"
+          class="date-input"
+          aria-label="开始日期"
+          :max="dateTo || null"
+          @change="onDateChange"
+        />
+      </label>
+      <span class="date-sep">至</span>
+      <label class="date-field">
+        <span class="date-label">结束日期</span>
+        <input
+          v-model="dateTo"
+          type="date"
+          class="date-input"
+          aria-label="结束日期"
+          :min="dateFrom || null"
+          @change="onDateChange"
+        />
+      </label>
+      <div class="date-quick">
+        <button type="button" class="btn btn-cic-outline btn-sm" @click="setQuickRange(14)">近两周</button>
+        <button type="button" class="btn btn-cic-outline btn-sm" @click="setQuickRange(30)">近一个月</button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          :disabled="!hasDateRange"
+          @click="clearDateRange"
+        >清除</button>
+      </div>
+    </div>
+
+    <div class="batch-bar">
+      <div class="batch-summary">
+        <span class="batch-count">已选 {{ selectedCount }} 条</span>
+        <button
+          type="button"
+          class="link-btn"
+          :disabled="selectedCount === 0 || !batchIdle"
+          @click="clearSelection"
+        >清空选择</button>
+      </div>
+      <div class="batch-actions">
+        <select
+          v-model="batchStatus"
+          class="status-select"
+          aria-label="批量状态"
+          :disabled="!batchIdle"
+        >
+          <option value="pending">待处理</option>
+          <option value="processing">处理中</option>
+          <option value="done">已完成</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-cic" :disabled="!canBatch" @click="applyBatchStatus">
+          {{ batchBusy === 'status' ? '应用中…' : '应用状态' }}
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger" :disabled="!canBatch" @click="batchDelete">
+          {{ batchBusy === 'delete' ? '删除中…' : '批量删除' }}
+        </button>
+      </div>
+      <button type="button" class="btn btn-cic-outline btn-sm export-btn" :disabled="!batchIdle" @click="exportCsv">
+        <i class="fas fa-file-csv mr-2"></i>{{ batchBusy === 'export' ? '导出中…' : '导出表格' }}
+      </button>
+    </div>
+
     <p v-if="notice" class="list-notice" role="status">
       <i class="fas fa-check-circle"></i>{{ notice }}
     </p>
 
     <div v-if="actionError" class="alert alert-danger list-alert" role="alert">
       <i class="fas fa-exclamation-triangle mr-2"></i>{{ actionError }}
+    </div>
+
+    <div v-if="filterError" class="alert alert-danger list-alert" role="alert">
+      <i class="fas fa-exclamation-triangle mr-2"></i>{{ filterError }}
     </div>
 
     <div v-if="loading" class="text-center py-5">
@@ -56,7 +129,7 @@
       <i class="far fa-folder-open"></i>
       <h5>{{ hasFilter ? '没有匹配结果' : '还没有报修单' }}</h5>
       <p class="text-muted mb-0">
-        {{ hasFilter ? '试试其它关键词，或切换状态筛选。' : '服务页收到新的报修提交后会出现在这里。' }}
+        {{ hasFilter ? '试试其它关键词，或切换状态与日期筛选。' : '服务页收到新的报修提交后会出现在这里。' }}
       </p>
     </div>
 
@@ -64,6 +137,17 @@
       <table class="table align-middle mb-0">
         <thead>
           <tr>
+            <th class="col-select">
+              <input
+                type="checkbox"
+                class="row-check"
+                aria-label="全选当前页"
+                :checked="pageAllSelected"
+                :indeterminate="pageSomeSelected"
+                :disabled="!batchIdle || items.length === 0"
+                @change="togglePageSelection($event)"
+              />
+            </th>
             <th class="col-time">提交时间</th>
             <th class="col-student">姓名 / 学号</th>
             <th class="col-computer">电脑型号</th>
@@ -76,6 +160,16 @@
         <tbody>
           <template v-for="item in items" :key="item.id">
             <tr :class="{ 'row-busy': isBusy(item) }">
+              <td class="col-select">
+                <input
+                  type="checkbox"
+                  class="row-check"
+                  :aria-label="'选择报修单 ' + (item.name || item.id)"
+                  :checked="isSelected(item)"
+                  :disabled="!batchIdle"
+                  @change="toggleSelected(item, $event)"
+                />
+              </td>
               <td class="nowrap">{{ formatTime(item.createdAt) }}</td>
               <td class="nowrap">
                 <div class="student-name">{{ item.name || '—' }}</div>
@@ -125,7 +219,7 @@
               </td>
             </tr>
             <tr v-if="isEditingNote(item)" class="note-row">
-              <td colspan="7">
+              <td colspan="8">
                 <div class="note-editor">
                   <textarea
                     v-model="noteDraft"
@@ -184,7 +278,13 @@
 </template>
 
 <script>
-import { getRepairOrders, updateRepairOrder, deleteRepairOrder } from '@/api/repair';
+import {
+  getRepairOrders,
+  updateRepairOrder,
+  deleteRepairOrder,
+  batchUpdateRepairOrders,
+  batchDeleteRepairOrders
+} from '@/api/repair';
 import { getAdminToken, clearAdminToken } from '@/api/adminAuth';
 
 const STATUS_OPTIONS = [
@@ -210,6 +310,38 @@ const DESC_LIMIT = 80;
 const NOTE_LIMIT = 500;
 const PAGE_SIZE = 50;
 const NOTICE_DURATION = 5000;
+const EXPORT_PAGE_SIZE = 200;
+const EXPORT_MAX_ROWS = 2000;
+const CSV_HEADER = ['提交时间', '姓名', '学工号', '电脑型号', '问题描述', '手机号', 'QQ', '状态', '处理备注', '完成时间'];
+
+function pad2(num) {
+  return String(num).padStart(2, '0');
+}
+
+function dateString(date) {
+  return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+}
+
+function csvCell(value) {
+  let text = value === null || value === undefined ? '' : String(value);
+  // 公开提交的字段可能以 = + - @ 开头，前置单引号避免 Excel 当公式执行
+  if (/^[=+\-@\t\r]/.test(text) || /^\s+[=+\-@\t\r]/.test(text)) text = "'" + text;
+  if (/[",\r\n]/.test(text)) return '"' + text.replace(/"/g, '""') + '"';
+  return text;
+}
+
+function downloadCsv(content, filename) {
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
 
 export default {
   name: 'RepairList',
@@ -223,23 +355,32 @@ export default {
       error: '',
       notice: '',
       actionError: '',
+      filterError: '',
       status: 'all',
       statusOptions: STATUS_OPTIONS,
       keywordInput: '',
       keyword: '',
+      dateFrom: '',
+      dateTo: '',
       keywordTimer: null,
       noticeTimer: null,
       seq: 0,
       expanded: {},
       busy: {},
+      selectedIds: [],
+      batchStatus: 'pending',
+      batchBusy: '',
       editingNoteId: null,
       noteDraft: '',
       noteError: ''
     };
   },
   computed: {
+    hasDateRange() {
+      return Boolean(this.dateFrom || this.dateTo);
+    },
     hasFilter() {
-      return this.status !== 'all' || this.keyword !== '';
+      return this.status !== 'all' || this.keyword !== '' || this.hasDateRange;
     },
     pageCount() {
       return Math.max(1, Math.ceil(this.total / this.pageSize));
@@ -249,6 +390,21 @@ export default {
     },
     maxOffset() {
       return Math.max(0, (this.pageCount - 1) * this.pageSize);
+    },
+    selectedCount() {
+      return this.selectedIds.length;
+    },
+    batchIdle() {
+      return this.batchBusy === '';
+    },
+    canBatch() {
+      return this.selectedIds.length > 0 && this.batchIdle;
+    },
+    pageAllSelected() {
+      return this.items.length > 0 && this.items.every(item => this.isSelected(item));
+    },
+    pageSomeSelected() {
+      return !this.pageAllSelected && this.items.some(item => this.isSelected(item));
     }
   },
   watch: {
@@ -258,6 +414,7 @@ export default {
         this.keywordTimer = null;
         if (this.keyword === value) return;
         this.keyword = value;
+        this.selectedIds = [];
         this.offset = 0;
         this.load();
       }, 300);
@@ -276,12 +433,15 @@ export default {
       this.loading = true;
       this.error = '';
       this.actionError = '';
+      this.filterError = '';
       this.clearNotice();
       try {
         const token = await getAdminToken();
         const data = await getRepairOrders({
           status: this.status,
           keyword: this.keyword,
+          from: this.dateFrom,
+          to: this.dateTo,
           limit: this.pageSize,
           offset: this.offset,
           token
@@ -302,6 +462,8 @@ export default {
         if (e && e.status === 401) {
           clearAdminToken();
           this.error = '登录状态已过期，请重新登录';
+        } else if (e && e.status === 400) {
+          this.filterError = (e && e.message) || '筛选条件有误';
         } else {
           this.error = (e && e.message) || '加载失败';
         }
@@ -328,14 +490,63 @@ export default {
     changeStatus(value) {
       if (this.status === value) return;
       this.status = value;
+      this.selectedIds = [];
       this.offset = 0;
       this.load();
+    },
+    onDateChange() {
+      this.filterError = '';
+      if (this.dateFrom && this.dateTo && this.dateFrom > this.dateTo) {
+        this.filterError = '起始日期不能晚于结束日期';
+        return;
+      }
+      this.selectedIds = [];
+      this.offset = 0;
+      this.load();
+    },
+    setQuickRange(days) {
+      const today = new Date();
+      this.dateFrom = dateString(new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1)));
+      this.dateTo = dateString(today);
+      this.onDateChange();
+    },
+    clearDateRange() {
+      if (!this.hasDateRange) return;
+      this.dateFrom = '';
+      this.dateTo = '';
+      this.onDateChange();
     },
     statusLabel(value) {
       return STATUS_TEXT[value] || value || '未知';
     },
     statusClass(value) {
       return STATUS_CLASS[value] || 'tag-unknown';
+    },
+    isSelected(item) {
+      return this.selectedIds.includes(Number(item.id));
+    },
+    toggleSelected(item, event) {
+      const id = Number(item.id);
+      if (event.target.checked) {
+        if (!this.selectedIds.includes(id)) this.selectedIds = [...this.selectedIds, id];
+        return;
+      }
+      this.selectedIds = this.selectedIds.filter(entry => entry !== id);
+    },
+    togglePageSelection(event) {
+      const pageIds = this.items.map(item => Number(item.id));
+      if (event.target.checked) {
+        const merged = this.selectedIds.slice();
+        pageIds.forEach(id => {
+          if (!merged.includes(id)) merged.push(id);
+        });
+        this.selectedIds = merged;
+        return;
+      }
+      this.selectedIds = this.selectedIds.filter(id => !pageIds.includes(id));
+    },
+    clearSelection() {
+      this.selectedIds = [];
     },
     isExpanded(item) {
       return Boolean(this.expanded[item.id]);
@@ -367,13 +578,12 @@ export default {
         }
       }
       if (Number.isNaN(date.getTime())) return String(value);
-      const pad = num => String(num).padStart(2, '0');
       return (
         date.getFullYear() +
-        '-' + pad(date.getMonth() + 1) +
-        '-' + pad(date.getDate()) +
-        ' ' + pad(date.getHours()) +
-        ':' + pad(date.getMinutes())
+        '-' + pad2(date.getMonth() + 1) +
+        '-' + pad2(date.getDate()) +
+        ' ' + pad2(date.getHours()) +
+        ':' + pad2(date.getMinutes())
       );
     },
     isBusy(item) {
@@ -443,6 +653,136 @@ export default {
         this.clearBusy(item.id);
       }
     },
+    async applyBatchStatus() {
+      if (!this.canBatch) return;
+      const ids = this.selectedIds.slice();
+      this.batchBusy = 'status';
+      try {
+        const token = await getAdminToken();
+        const result = await batchUpdateRepairOrders({ ids, status: this.batchStatus }, token);
+        const updated = result && result.updated !== undefined && result.updated !== null
+          ? Number(result.updated)
+          : ids.length;
+        const missing = result && Array.isArray(result.missing) ? result.missing.map(Number) : [];
+        if (missing.length) {
+          this.selectedIds = this.selectedIds.filter(id => !missing.includes(id));
+        }
+        await this.load();
+        this.setNotice(
+          '已更新 ' + updated + ' 条' + (missing.length ? '，' + missing.length + ' 条已不存在' : '')
+        );
+      } catch (e) {
+        this.reportError(e, '批量更新失败');
+      } finally {
+        this.batchBusy = '';
+      }
+    },
+    async batchDelete() {
+      if (!this.canBatch) return;
+      const ids = this.selectedIds.slice();
+      if (!confirm('确认删除选中的 ' + ids.length + ' 条报修单吗？删除后不可恢复。')) return;
+      this.batchBusy = 'delete';
+      try {
+        const token = await getAdminToken();
+        const result = await batchDeleteRepairOrders(ids, token);
+        const deleted = result && result.deleted !== undefined && result.deleted !== null
+          ? Number(result.deleted)
+          : ids.length;
+        const missing = result && Array.isArray(result.missing) ? result.missing.map(Number) : [];
+        this.selectedIds = this.selectedIds.filter(id => !ids.includes(id));
+        this.cancelNote();
+        await this.load();
+        this.setNotice(
+          '已删除 ' + deleted + ' 条' + (missing.length ? '，' + missing.length + ' 条已不存在' : '')
+        );
+      } catch (e) {
+        this.reportError(e, '批量删除失败');
+      } finally {
+        this.batchBusy = '';
+      }
+    },
+    async collectForExport(token) {
+      const wanted = new Set(this.selectedIds.map(Number));
+      const collected = [];
+      const found = new Set();
+      let scanned = 0;
+      let total = Infinity;
+      while (scanned < total && scanned < EXPORT_MAX_ROWS) {
+        const data = await getRepairOrders({
+          status: this.status,
+          keyword: this.keyword,
+          from: this.dateFrom,
+          to: this.dateTo,
+          limit: EXPORT_PAGE_SIZE,
+          offset: scanned,
+          token
+        });
+        const page = data && Array.isArray(data.orders) ? data.orders : [];
+        const nextTotal = data && data.total !== undefined && data.total !== null
+          ? Number(data.total)
+          : scanned + page.length;
+        if (Number.isFinite(nextTotal) && nextTotal >= 0) total = nextTotal;
+        if (page.length === 0) break;
+        if (wanted.size) {
+          page.forEach(item => {
+            const id = Number(item.id);
+            if (!wanted.has(id) || found.has(id)) return;
+            found.add(id);
+            collected.push(item);
+          });
+          if (found.size === wanted.size) break;
+        } else {
+          if (total > EXPORT_MAX_ROWS) throw new Error('数据过多，请缩小筛选范围');
+          collected.push(...page);
+        }
+        scanned += page.length;
+      }
+      if (!wanted.size && total > EXPORT_MAX_ROWS) throw new Error('数据过多，请缩小筛选范围');
+      return { rows: collected, missing: Math.max(0, wanted.size - found.size) };
+    },
+    buildCsv(orders) {
+      const lines = [CSV_HEADER.map(csvCell).join(',')];
+      orders.forEach(item => {
+        lines.push([
+          this.formatTime(item.createdAt),
+          item.name || '',
+          item.studentNumber || '',
+          item.computer || '',
+          item.description || '',
+          item.mobilephone || '',
+          item.qqNumber || '',
+          this.statusLabel(item.status),
+          item.staffNote || '',
+          this.formatTime(item.handledAt)
+        ].map(csvCell).join(','));
+      });
+      return '\uFEFF' + lines.join('\r\n');
+    },
+    async exportCsv() {
+      if (!this.batchIdle) return;
+      this.batchBusy = 'export';
+      this.clearNotice();
+      this.actionError = '';
+      try {
+        const token = await getAdminToken();
+        const { rows, missing } = await this.collectForExport(token);
+        if (rows.length === 0) {
+          this.actionError = '没有可导出的数据';
+          return;
+        }
+        downloadCsv(this.buildCsv(rows), '报修单-' + dateString(new Date()) + '.csv');
+        this.setNotice('已导出 ' + rows.length + ' 条' + (missing ? '，另有 ' + missing + ' 条选中项不在导出范围' : ''));
+      } catch (e) {
+        if (e && e.status === 401) {
+          this.reportAuthExpired();
+        } else {
+          this.clearNotice();
+          this.actionError = (e && e.message) || '导出失败';
+        }
+      } finally {
+        this.batchBusy = '';
+      }
+    },
     isEditingNote(item) {
       return this.editingNoteId !== null && String(this.editingNoteId) === String(item.id);
     },
@@ -499,6 +839,7 @@ export default {
         await deleteRepairOrder(item.id, token);
         this.items = this.items.filter(entry => String(entry.id) !== String(item.id));
         this.total = Math.max(0, this.total - 1);
+        this.selectedIds = this.selectedIds.filter(id => id !== Number(item.id));
         if (this.isEditingNote(item)) this.cancelNote();
         if (this.items.length === 0 && this.offset > 0) {
           this.offset = Math.max(0, this.offset - this.pageSize);
@@ -614,6 +955,88 @@ export default {
   white-space: nowrap;
 }
 
+.date-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.date-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0;
+  max-width: 100%;
+}
+
+.date-label {
+  font-size: 0.82rem;
+  color: var(--ink-muted, #6b7280);
+  white-space: nowrap;
+}
+
+.date-input {
+  font-size: 0.85rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink, #1f2937);
+  max-width: 100%;
+}
+
+.date-sep {
+  font-size: 0.82rem;
+  color: var(--ink-muted, #6b7280);
+}
+
+.date-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.85rem;
+  background: #fff;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 10px;
+}
+
+.batch-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--ink-muted, #6b7280);
+}
+
+.batch-count {
+  font-weight: 600;
+  color: var(--ink, #1f2937);
+  white-space: nowrap;
+}
+
+.batch-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.export-btn {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 .list-notice {
   display: flex;
   align-items: center;
@@ -647,6 +1070,22 @@ export default {
   font-weight: 600;
   font-size: 0.82rem;
   white-space: nowrap;
+}
+
+.col-select {
+  width: 2.5rem;
+}
+
+.row-check {
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.row-check:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .col-desc {
@@ -686,8 +1125,14 @@ export default {
   color: var(--accent-dark, #2980b9);
 }
 
-.link-btn:hover {
+.link-btn:hover:not(:disabled) {
   text-decoration: underline;
+}
+
+.link-btn:disabled {
+  color: #9ca3af;
+  cursor: not-allowed;
+  text-decoration: none;
 }
 
 .note-preview {

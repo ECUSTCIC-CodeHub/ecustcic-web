@@ -4,10 +4,16 @@
 // 路由（文件路由 [action] → /api/repair/<action>）：
 //   GET    /api/repair/challenge                       → 算术验证码题目 + 签名 token（公开）
 //   POST   /api/repair/new                             → 提交报修单（公开）
-//   GET    /api/repair/list?status=&keyword=&limit=&offset= → 报修单列表（管理员）
+//   GET    /api/repair/list?status=&keyword=&from=&to=&limit=&offset= → 报修单列表（管理员）
 //   POST   /api/repair/update                          → 更新状态 / 处理备注（管理员）
 //   DELETE /api/repair/detail?id=x                     → 删除报修单（管理员）
+//   POST   /api/repair/batch                           → 批量改状态（管理员）
+//   DELETE /api/repair/batch?ids=1,2,3                 → 批量删除（管理员）
+//   POST   /api/repair/migrate                         → 旧版单键数据迁移到索引 + 单条键（管理员）
 //   OPTIONS                                            → 204 + CORS
+//
+// 列表的 from/to 为 YYYY-MM-DD，按北京时间（+08:00）自然日筛选并含首尾两天；
+// 批量接口的 ids 去重后最多 200 个，重复 id 只算一次；响应里只回条数与缺失 id（字符串数组）。
 //
 // 鉴权：Authorization: Bearer <短时管理令牌>（/api/auth/token 签发）
 //       或服务端配置的机器凭证 MACHINE_TOKEN（运维脚本用，不下发浏览器）
@@ -15,10 +21,16 @@
 //       POST 只接受 application/json（允许带 charset），其它类型返回 415。
 //
 // KV（activities_kv 命名空间）：
-//   repair:orders  JSON 数组，新单在前，最多保留 2000 条（MAX_ORDERS），超出丢弃最旧记录并告警
+//   repair:index   JSON 数组，列表需要的元数据
+//                  { id, name, studentNumber, description, status, createdAt, updatedAt, handledAt }
+//                  新单在前，最多保留 2000 条（MAX_ORDERS），超出丢弃最旧记录并删除对应单条键
+//   repair:<id>    单条完整记录（含 computer、联系方式、staffNote、ipHash 等列表不需要的字段）
 //   repair:rate    JSON 对象 { [ipHash]: [时间戳, ...] }，每次写入前清理 1 小时前的条目
+//   repair:orders  旧版单键存储（整个数组），由 POST /api/repair/migrate 或写入口的惰性迁移接手
+//   repair:migrating 迁移租约 { ts, token }，60 秒过期；写入口抢到租约才迁移旧键，列表只读不写
+//   repair:migrateFailed 最近一次迁移失败 { ts }，30 秒内写请求直接 503，成功迁移后删除
 //   KV 最终一致且读改写不是事务：并发提交可能互相覆盖，见 edge-functions/README.md
-//   值存在但形状不对（orders 不是数组、rate 不是对象）视为损坏，直接 500，不静默当成空数据
+//   值存在但形状不对（索引或旧数组不是数组、rate 不是对象）视为损坏，直接 500，不静默当成空数据
 //
 // 环境变量：
 //   OAUTH_STATE_SECRET  验证码 token 与管理令牌的签名密钥；缺失时验证码签发 500
@@ -43,10 +55,25 @@
 const STATUSES = ['pending', 'processing', 'done'];
 const OPS = ['+', '-', '×'];
 
-const ORDERS_KEY = 'repair:orders';
+const INDEX_KEY = 'repair:index';
+const ORDER_KEY_PREFIX = 'repair:';
+const LEGACY_ORDERS_KEY = 'repair:orders';
 const RATE_KEY = 'repair:rate';
+// 迁移租约：写入口抢到租约才迁移旧键，避免并发迁移互相覆盖索引
+const MIGRATION_LOCK_KEY = 'repair:migrating';
+const MIGRATION_LOCK_MS = 60 * 1000;
+// 迁移失败后 30 秒内其它写请求直接 503，避免故障期间反复重试
+const MIGRATION_FAILED_KEY = 'repair:migrateFailed';
+const MIGRATION_FAILURE_MS = 30 * 1000;
 
-// repair:orders 保留上限；超出后丢弃数组末尾（最旧）的记录
+// 迁移进行中或刚失败：写接口回 503，稍后再试
+class MigrationBusyError extends Error {
+  constructor() {
+    super('数据正在迁移');
+  }
+}
+
+// 索引保留上限；超出后丢弃数组末尾（最旧）的记录及其单条键
 const MAX_ORDERS = 2000;
 // 同一学工号 10 分钟内重复提交需要验证码
 const DEDUPE_WINDOW_MS = 10 * 60 * 1000;
@@ -104,6 +131,12 @@ const MAX_BODY_BYTES = 8 * 1024;
 // 列表分页：缺省 50 条，单次最多 200 条
 const DEFAULT_LIST_LIMIT = 50;
 const MAX_LIST_LIMIT = 200;
+// 日期筛选按北京时间（固定 +08:00，无夏令时）换算自然日边界
+const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+// 批量改状态 / 批量删除单次最多处理的 id 数
+const MAX_BATCH_IDS = 200;
 
 const LIMITS = {
   name: 20,
@@ -208,17 +241,221 @@ function actionOf(url) {
   return url.pathname.replace(/\/+$/, '').split('/').pop();
 }
 
-// activities_kv 是在控制台绑定 KV 命名空间时设置的全局变量名
-// 键不存在返回空集；键存在但形状不对属于数据损坏，抛错交给外层统一 500
-async function readOrders() {
-  const raw = await activities_kv.get(ORDERS_KEY, 'json');
-  if (raw == null) return [];
-  if (!Array.isArray(raw)) throw new Error(`${ORDERS_KEY} 值不是数组`);
-  return raw.filter(o => o && typeof o === 'object' && !Array.isArray(o));
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-async function writeOrders(list) {
-  await activities_kv.put(ORDERS_KEY, JSON.stringify(list));
+function errorMessage(error) {
+  return error && error.message ? error.message : String(error);
+}
+
+function orderKey(id) {
+  return `${ORDER_KEY_PREFIX}${id}`;
+}
+
+function normalizeStatus(value) {
+  return STATUSES.indexOf(value) >= 0 ? value : 'pending';
+}
+
+// 索引条目：只保留列表需要的元数据，不含 ipHash、电脑型号、联系方式与处理备注
+function toIndexEntry(record) {
+  return {
+    id: record.id,
+    name: record.name || '',
+    studentNumber: record.studentNumber || '',
+    description: record.description || '',
+    status: normalizeStatus(record.status),
+    createdAt: record.createdAt || null,
+    updatedAt: record.updatedAt || null,
+    handledAt: record.handledAt || null,
+  };
+}
+
+// 单条键缺失或形状异常时用索引条目兜底，索引没有的内容字段置空串
+function fromIndexEntry(entry) {
+  return {
+    id: entry.id,
+    name: entry.name || '',
+    studentNumber: entry.studentNumber || '',
+    computer: '',
+    description: entry.description || '',
+    mobilephone: '',
+    qqNumber: '',
+    status: normalizeStatus(entry.status),
+    staffNote: '',
+    createdAt: entry.createdAt || null,
+    updatedAt: entry.updatedAt || null,
+    handledAt: entry.handledAt || null,
+  };
+}
+
+// activities_kv 是在控制台绑定 KV 命名空间时设置的全局变量名
+// 键不存在返回 null；键存在但形状不对属于数据损坏，抛错交给外层统一 500
+async function readIndex() {
+  const raw = await activities_kv.get(INDEX_KEY, 'json');
+  if (raw == null) return null;
+  if (!Array.isArray(raw)) throw new Error(`${INDEX_KEY} 值不是数组`);
+  return raw.filter(isPlainObject);
+}
+
+async function writeIndex(list) {
+  await activities_kv.put(INDEX_KEY, JSON.stringify(list));
+}
+
+async function readLegacyOrders() {
+  const raw = await activities_kv.get(LEGACY_ORDERS_KEY, 'json');
+  if (raw == null) return null;
+  if (!Array.isArray(raw)) throw new Error(`${LEGACY_ORDERS_KEY} 值不是数组`);
+  return raw.filter(isPlainObject);
+}
+
+async function readRecord(id) {
+  const raw = await activities_kv.get(orderKey(id), 'json');
+  return isPlainObject(raw) ? raw : null;
+}
+
+async function writeRecord(record) {
+  await activities_kv.put(orderKey(record.id), JSON.stringify(record));
+}
+
+// 删除失败只记录简短原因，不阻断主流程
+async function deleteRecord(id) {
+  try {
+    await activities_kv.delete(orderKey(id));
+  } catch (e) {
+    console.warn(`[repair] 删除单条键失败：${errorMessage(e)}`);
+  }
+}
+
+async function deleteLegacyOrders() {
+  try {
+    await activities_kv.delete(LEGACY_ORDERS_KEY);
+  } catch (e) {
+    console.warn(`[repair] 删除旧键失败：${errorMessage(e)}`);
+  }
+}
+
+// 并发闸门：KV 批量读写时限制在途请求数，避免一次打满平台限流
+async function mapLimit(items, limit, mapper) {
+  const results = [];
+  for (let start = 0; start < items.length; start += limit) {
+    const chunk = items.slice(start, start + limit);
+    results.push(...await Promise.all(chunk.map(mapper)));
+  }
+  return results;
+}
+
+// 旧版单键 → 索引 + 单条键。先写单条键，写索引前再确认一次索引确实不存在
+async function migrateLegacy(orders) {
+  await mapLimit(orders, 25, writeRecord);
+  const existing = await readIndex();
+  // 空数组说明索引还没被真正写入过（例如旧版本 migrate 落下的空索引），继续迁移
+  if (existing && existing.length) return { index: existing, migrated: 0 };
+  const index = orders.map(toIndexEntry);
+  await writeIndex(index);
+  await deleteLegacyOrders();
+  return { index, migrated: index.length };
+}
+
+async function readMigrationLock() {
+  const raw = await activities_kv.get(MIGRATION_LOCK_KEY, 'json');
+  if (!isPlainObject(raw)) return null;
+  const ts = Number(raw.ts);
+  if (!Number.isFinite(ts) || ts <= 0) return null;
+  return { ts, token: typeof raw.token === 'string' ? raw.token : '' };
+}
+
+function migrationLockFresh(lock, nowMs) {
+  return Boolean(lock) && nowMs - lock.ts < MIGRATION_LOCK_MS;
+}
+
+function randomToken() {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// 最佳努力的租约：写入后回读确认自己持有。token 用来区分同一毫秒内抢租约的两个实例
+async function acquireMigrationLock(nowMs) {
+  if (migrationLockFresh(await readMigrationLock(), nowMs)) return null;
+  const token = randomToken();
+  const mine = { ts: nowMs, token };
+  await activities_kv.put(MIGRATION_LOCK_KEY, JSON.stringify(mine));
+  const confirmed = await readMigrationLock();
+  return confirmed && confirmed.token === token ? mine : null;
+}
+
+// 只释放自己手里的租约，避免误删别的实例刚抢到的租约
+async function releaseMigrationLock(lock) {
+  if (!lock) return;
+  try {
+    const current = await readMigrationLock();
+    if (current && current.token === lock.token) await activities_kv.delete(MIGRATION_LOCK_KEY);
+  } catch (e) {
+    console.warn(`[repair] 释放迁移租约失败：${errorMessage(e)}`);
+  }
+}
+
+async function readMigrationFailureTs() {
+  const raw = await activities_kv.get(MIGRATION_FAILED_KEY, 'json');
+  if (!isPlainObject(raw)) return 0;
+  const ts = Number(raw.ts);
+  return Number.isFinite(ts) ? ts : 0;
+}
+
+// 冷却记录本身写失败只告警，不影响本次响应
+async function markMigrationFailed() {
+  try {
+    await activities_kv.put(MIGRATION_FAILED_KEY, JSON.stringify({ ts: Date.now() }));
+  } catch (e) {
+    console.warn(`[repair] 记录迁移失败时间失败：${errorMessage(e)}`);
+  }
+}
+
+async function clearMigrationFailed() {
+  try {
+    await activities_kv.delete(MIGRATION_FAILED_KEY);
+  } catch (e) {
+    console.warn(`[repair] 清除迁移失败记录失败：${errorMessage(e)}`);
+  }
+}
+
+// 迁移只在写入口触发，并受租约保护；迁移失败保持 500，随后 30 秒内其它写请求直接 503
+async function runMigration(orders) {
+  const failedAt = await readMigrationFailureTs();
+  if (failedAt && Date.now() - failedAt < MIGRATION_FAILURE_MS) throw new MigrationBusyError();
+  const lock = await acquireMigrationLock(Date.now());
+  if (!lock) throw new MigrationBusyError();
+  try {
+    const result = await migrateLegacy(orders);
+    await clearMigrationFailed();
+    return result;
+  } catch (e) {
+    if (!(e instanceof MigrationBusyError)) await markMigrationFailed();
+    throw e;
+  } finally {
+    await releaseMigrationLock(lock);
+  }
+}
+
+// 写入口的懒迁移：抢不到租约时抛 MigrationBusyError，由外层回 503。
+// 空索引不算就绪：旧键里可能还有没迁完的数据，先迁移再写，避免被后续 migrate 当成已完成
+async function loadIndexForWrite() {
+  const index = await readIndex();
+  if (index && index.length) return index;
+  const legacy = await readLegacyOrders();
+  if (!legacy || legacy.length === 0) return index || [];
+  return (await runMigration(legacy)).index;
+}
+
+// 读列表只读不写：索引为空时用旧数组在内存里返回，迁移交给写入口
+async function readIndexForList() {
+  const index = await readIndex();
+  if (index && index.length) return { entries: index, legacy: null };
+  const legacy = await readLegacyOrders();
+  if (!legacy || legacy.length === 0) return { entries: index || [], legacy: null };
+  const records = new Map(legacy.map(record => [String(record.id), record]));
+  return { entries: legacy.map(toIndexEntry), legacy: records };
 }
 
 async function readRate() {
@@ -261,7 +498,7 @@ function sanitizeOrder(order) {
     description: order.description || '',
     mobilephone: order.mobilephone || '',
     qqNumber: order.qqNumber || '',
-    status: STATUSES.indexOf(order.status) >= 0 ? order.status : 'pending',
+    status: normalizeStatus(order.status),
     staffNote: order.staffNote || '',
     createdAt: order.createdAt || null,
     updatedAt: order.updatedAt || null,
@@ -420,6 +657,54 @@ function parseOrderId(value) {
   return null;
 }
 
+// 批量接口的 id 列表：逐项校验、按顺序去重（重复 id 只算一次），统一成字符串 id
+function normalizeIdList(values) {
+  const seen = new Set();
+  const ids = [];
+  for (const value of values) {
+    const id = parseOrderId(value);
+    if (!id) return { error: 'id 参数不合法' };
+    if (seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+  }
+  return { ids };
+}
+
+// YYYY-MM-DD 按北京时间解析成当天 00:00:00.000 的毫秒时间戳；不存在或格式非法返回 null
+function parseBeijingDate(text) {
+  const match = DATE_PATTERN.exec(String(text == null ? '' : text).trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const utc = Date.UTC(year, month - 1, day);
+  const check = new Date(utc);
+  // Date.UTC 会把 2026-02-30 顺延成 3 月 2 日、把两位年份映射到 1900+，回读校验拦住这类输入
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
+    return null;
+  }
+  return utc - BEIJING_OFFSET_MS;
+}
+
+// 列表的日期筛选参数：缺省或空串表示不限；有值但非法返回错误信息
+function readDateParam(raw) {
+  if (raw == null || raw.trim() === '') return { ms: null };
+  const ms = parseBeijingDate(raw);
+  if (ms == null) return { error: '日期格式不正确' };
+  return { ms };
+}
+
+// createdAt 是否落在 [fromMs, toMsExclusive) 内；缺时间戳的记录不命中
+function inDateRange(createdAt, fromMs, toMsExclusive) {
+  if (fromMs == null && toMsExclusive == null) return true;
+  const ts = Date.parse(createdAt);
+  if (!Number.isFinite(ts)) return false;
+  if (fromMs != null && ts < fromMs) return false;
+  if (toMsExclusive != null && ts >= toMsExclusive) return false;
+  return true;
+}
+
 function withinWindow(value, nowMs, windowMs) {
   const ts = Date.parse(value);
   if (!Number.isFinite(ts)) return false;
@@ -499,6 +784,10 @@ function isJsonContentType(request) {
 
 // KV 读改写失败或值形状损坏：统一 500，日志只留简短原因，不打印请求体与 PII
 function serverError(context, error) {
+  if (error instanceof MigrationBusyError) {
+    console.warn('[repair] 数据迁移进行中，写请求暂时拒绝');
+    return json(context, { ret: 1, msg: '数据正在迁移，请稍后再试' }, 503);
+  }
   console.error('[repair] 请求处理失败：', error && error.message ? error.message : String(error));
   return json(context, { ret: 1, msg: '服务暂时不可用' }, 500);
 }
@@ -610,6 +899,12 @@ async function handleChallenge(context) {
   });
 }
 
+function compareIndexEntries(a, b) {
+  const diff = (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+  if (diff !== 0) return diff;
+  return (Number(b.id) || 0) - (Number(a.id) || 0);
+}
+
 async function handleList(context, url) {
   if (!(await isAdmin(context.request, context))) {
     return json(context, { ret: 1, msg: 'unauthorized' }, 401);
@@ -621,26 +916,43 @@ async function handleList(context, url) {
   }
 
   const keyword = (url.searchParams.get('keyword') || '').trim().toLowerCase();
+  // 日期筛选按北京时间自然日，含首尾两天：from 取当天 00:00:00.000，to 的次日 00:00:00.000 作开区间上界
+  const fromDate = readDateParam(url.searchParams.get('from'));
+  if (fromDate.error) return json(context, { ret: 1, msg: fromDate.error }, 400);
+  const toDate = readDateParam(url.searchParams.get('to'));
+  if (toDate.error) return json(context, { ret: 1, msg: toDate.error }, 400);
+  if (fromDate.ms != null && toDate.ms != null && fromDate.ms > toDate.ms) {
+    return json(context, { ret: 1, msg: '起始日期不能晚于结束日期' }, 400);
+  }
+  const fromMs = fromDate.ms;
+  const toMsExclusive = toDate.ms == null ? null : toDate.ms + DAY_MS;
+
   const limitParam = readIntParam(url.searchParams.get('limit'), DEFAULT_LIST_LIMIT);
   const limit = limitParam > 0 ? Math.min(limitParam, MAX_LIST_LIMIT) : DEFAULT_LIST_LIMIT;
   // offset 缺省 0；非负整数，非法或负数回落 0
   const offsetParam = readIntParam(url.searchParams.get('offset'), 0);
   const offset = offsetParam > 0 ? offsetParam : 0;
 
-  const orders = (await readOrders())
-    .map(sanitizeOrder)
-    .filter(o => status === 'all' || o.status === status)
-    .filter(o => !keyword || [o.name, o.studentNumber, o.description]
-      .some(v => String(v).toLowerCase().indexOf(keyword) >= 0))
-    .sort((a, b) => {
-      const diff = (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
-      if (diff !== 0) return diff;
-      return (Number(b.id) || 0) - (Number(a.id) || 0);
-    });
+  // 索引只用来过滤、排序和分页，翻到当前页后再并行取单条键拿完整记录
+  const { entries, legacy } = await readIndexForList();
+  const matched = entries
+    .filter(entry => status === 'all' || normalizeStatus(entry.status) === status)
+    .filter(entry => !keyword || [entry.name, entry.studentNumber, entry.description]
+      .some(v => String(v || '').toLowerCase().indexOf(keyword) >= 0))
+    .filter(entry => inDateRange(entry.createdAt, fromMs, toMsExclusive))
+    .sort(compareIndexEntries);
+
+  const page = matched.slice(offset, offset + limit);
+  const orders = await mapLimit(page, 25, async entry => {
+    const record = (await readRecord(entry.id))
+      || (legacy && legacy.get(String(entry.id)))
+      || fromIndexEntry(entry);
+    return sanitizeOrder(record);
+  });
 
   return json(context, {
     ret: 0,
-    data: { orders: orders.slice(offset, offset + limit), total: orders.length, limit, offset },
+    data: { orders, total: matched.length, limit, offset },
   });
 }
 
@@ -679,11 +991,11 @@ async function handleNew(context) {
     return json(context, { ret: 1, code: 'too_many_requests', msg: '提交太频繁了，请稍后再试' }, 429);
   }
 
-  const orders = await readOrders();
+  const index = await loadIndexForWrite();
 
   // 同一学工号 10 分钟内已有报修单时要求验证码，挡重复提交与脚本刷单
   // 学工号里的 Y 不区分大小写，冷却判断同样归一化后再比
-  const studentDuplicated = orders.some(o => String(o.studentNumber || '').toUpperCase() === form.studentNumber.toUpperCase()
+  const studentDuplicated = index.some(o => String(o.studentNumber || '').toUpperCase() === form.studentNumber.toUpperCase()
     && withinWindow(o.createdAt, nowMs, DEDUPE_WINDOW_MS));
   // 同一 IP 10 分钟内已有成功提交时也要验证码；unknown 兜底桶不启用，
   // 否则平台 IP 头缺失时会把所有用户当成同一个 IP
@@ -710,7 +1022,7 @@ async function handleNew(context) {
   const createdAt = new Date(nowMs).toISOString();
   // 用时间戳作 id，同毫秒并发时递增避让，避免覆盖已有记录
   let id = nowMs;
-  while (orders.some(o => String(o.id) === String(id))) id += 1;
+  while (index.some(o => String(o.id) === String(id))) id += 1;
 
   const record = {
     id,
@@ -723,14 +1035,16 @@ async function handleNew(context) {
     ipHash,
   };
 
-  orders.unshift(record);
-  if (orders.length > MAX_ORDERS) {
-    const dropped = orders.length - MAX_ORDERS;
-    orders.length = MAX_ORDERS;
+  // 先写单条记录再更新索引，索引里不会出现 ipHash 与联系方式
+  await writeRecord(record);
+  index.unshift(toIndexEntry(record));
+  const dropped = index.length > MAX_ORDERS ? index.splice(MAX_ORDERS) : [];
+  if (dropped.length) {
     // 只记录丢弃条数，不含任何记录内容
-    console.warn(`[repair] ${ORDERS_KEY} 超过 ${MAX_ORDERS} 条上限，丢弃最旧 ${dropped} 条`);
+    console.warn(`[repair] ${INDEX_KEY} 超过 ${MAX_ORDERS} 条上限，丢弃最旧 ${dropped.length} 条`);
   }
-  await writeOrders(orders);
+  await writeIndex(index);
+  await Promise.all(dropped.map(entry => deleteRecord(entry.id)));
 
   if (!trusted) {
     rate[ipHash] = (Array.isArray(rate[ipHash]) ? rate[ipHash] : [])
@@ -772,13 +1086,16 @@ async function handleUpdate(context) {
     return json(context, { ret: 1, msg: '处理备注不能超过500个字符' }, 400);
   }
 
-  const orders = await readOrders();
-  const index = orders.findIndex(o => parseOrderId(o.id) === id);
-  if (index < 0) {
+  const index = await loadIndexForWrite();
+  const position = index.findIndex(o => parseOrderId(o.id) === id);
+  if (position < 0) {
     return json(context, { ret: 1, msg: '未找到该报修单' }, 404);
   }
 
-  const current = orders[index];
+  // 单条键缺失时用索引字段兜底，保证更新仍可完成
+  const stored = await readRecord(id);
+  if (!stored) console.warn('[repair] 单条键缺失，按索引兜底重建');
+  const current = stored || fromIndexEntry(index[position]);
   const updatedAt = new Date().toISOString();
   // handledAt 只在 done 时保留（重复置为 done 不刷新首次处理时间），回退状态时清空
   const handledAt = body.status === 'done' ? (current.handledAt || updatedAt) : null;
@@ -798,10 +1115,89 @@ async function handleUpdate(context) {
     handledAt,
     ipHash: current.ipHash || null,
   };
-  orders[index] = next;
-  await writeOrders(orders);
+  await writeRecord(next);
+  index[position] = toIndexEntry(next);
+  await writeIndex(index);
 
   return json(context, { ret: 0, data: sanitizeOrder(next) });
+}
+
+function batchIdError(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) return 'id 参数不合法';
+  if (ids.length > MAX_BATCH_IDS) return `id 数量不能超过 ${MAX_BATCH_IDS}`;
+  return null;
+}
+
+async function handleBatchStatus(context) {
+  if (!(await isAdmin(context.request, context))) {
+    return json(context, { ret: 1, msg: 'unauthorized' }, 401);
+  }
+
+  if (!isJsonContentType(context.request)) {
+    return json(context, { ret: 1, msg: '请求格式错误' }, 415);
+  }
+
+  const parsed = await readJsonBody(context);
+  if (parsed.error) return json(context, { ret: 1, msg: parsed.error }, parsed.status);
+  const body = parsed.body;
+
+  const idError = batchIdError(body.ids);
+  if (idError) return json(context, { ret: 1, msg: idError }, 400);
+  const normalized = normalizeIdList(body.ids);
+  if (normalized.error) return json(context, { ret: 1, msg: normalized.error }, 400);
+
+  if (typeof body.status !== 'string' || STATUSES.indexOf(body.status) < 0) {
+    return json(context, { ret: 1, msg: 'status 取值不合法' }, 400);
+  }
+
+  const index = await loadIndexForWrite();
+  const positions = new Map();
+  index.forEach((entry, position) => {
+    const id = parseOrderId(entry.id);
+    if (id && !positions.has(id)) positions.set(id, position);
+  });
+
+  // 一次请求共用一个 updatedAt；handledAt 与单条更新的语义一致
+  const updatedAt = new Date().toISOString();
+  const missing = [];
+  const targets = [];
+  for (const id of normalized.ids) {
+    const position = positions.get(id);
+    if (position === undefined) {
+      missing.push(id);
+      continue;
+    }
+    targets.push({ id, position });
+  }
+
+  // 写入顺序沿用单条更新：先写 repair:<id>，再把内存里改好的索引写一次
+  await mapLimit(targets, 25, async target => {
+    const stored = await readRecord(target.id);
+    if (!stored) console.warn('[repair] 单条键缺失，按索引兜底重建');
+    const current = stored || fromIndexEntry(index[target.position]);
+    const handledAt = body.status === 'done' ? (current.handledAt || updatedAt) : null;
+    const next = {
+      id: current.id,
+      name: current.name || '',
+      studentNumber: current.studentNumber || '',
+      computer: current.computer || '',
+      description: current.description || '',
+      mobilephone: current.mobilephone || '',
+      qqNumber: current.qqNumber || '',
+      status: body.status,
+      staffNote: current.staffNote || '',
+      createdAt: current.createdAt || null,
+      updatedAt,
+      handledAt,
+      ipHash: current.ipHash || null,
+    };
+    await writeRecord(next);
+    index[target.position] = toIndexEntry(next);
+  });
+
+  if (targets.length) await writeIndex(index);
+
+  return json(context, { ret: 0, data: { updated: targets.length, missing } });
 }
 
 async function handleDelete(context, url) {
@@ -818,14 +1214,80 @@ async function handleDelete(context, url) {
     return json(context, { ret: 1, msg: 'id 参数不合法' }, 400);
   }
 
-  const orders = await readOrders();
-  const next = orders.filter(o => parseOrderId(o.id) !== id);
-  if (next.length === orders.length) {
+  const index = await loadIndexForWrite();
+  const next = index.filter(o => parseOrderId(o.id) !== id);
+  if (next.length === index.length) {
     return json(context, { ret: 1, msg: '未找到该报修单' }, 404);
   }
 
-  await writeOrders(next);
+  // 先摘掉索引条目（列表立刻不可见），再删单条键
+  await writeIndex(next);
+  await deleteRecord(id);
   return json(context, { ret: 0, msg: 'deleted' });
+}
+
+async function handleBatchDelete(context, url) {
+  if (!(await isAdmin(context.request, context))) {
+    return json(context, { ret: 1, msg: 'unauthorized' }, 401);
+  }
+
+  const rawIds = url.searchParams.get('ids');
+  if (rawIds == null || rawIds.trim() === '') {
+    return json(context, { ret: 1, msg: '缺少 id 参数' }, 400);
+  }
+  const parts = rawIds.split(',');
+  if (parts.length > MAX_BATCH_IDS) {
+    return json(context, { ret: 1, msg: `id 数量不能超过 ${MAX_BATCH_IDS}` }, 400);
+  }
+  const normalized = normalizeIdList(parts);
+  if (normalized.error) return json(context, { ret: 1, msg: normalized.error }, 400);
+
+  const index = await loadIndexForWrite();
+  const known = new Set();
+  for (const entry of index) {
+    const id = parseOrderId(entry.id);
+    if (id) known.add(id);
+  }
+
+  const missing = [];
+  const removed = new Set();
+  for (const id of normalized.ids) {
+    if (known.has(id)) removed.add(id);
+    else missing.push(id);
+  }
+
+  if (removed.size) {
+    // 先摘索引（列表立刻不可见），再删单条键；删除失败只告警不阻断
+    await writeIndex(index.filter(entry => !removed.has(parseOrderId(entry.id))));
+    await mapLimit([...removed], 25, deleteRecord);
+  }
+
+  return json(context, { ret: 0, data: { deleted: removed.size, missing } });
+}
+
+async function handleMigrate(context) {
+  if (!(await isAdmin(context.request, context))) {
+    return json(context, { ret: 1, msg: 'unauthorized' }, 401);
+  }
+
+  const index = await readIndex();
+  // 只有索引里真有数据才算已迁移；空索引说明迁移没完成过，旧键里可能还有数据
+  if (index && index.length) {
+    // 索引就绪：顺手清掉并发迁移可能残留的旧键
+    await deleteLegacyOrders();
+    return json(context, { ret: 0, data: { migrated: 0, skipped: true } });
+  }
+
+  const legacy = await readLegacyOrders();
+  if (!legacy || legacy.length === 0) {
+    // 没有旧数据：确保索引存在，并清掉可能残留的空旧键
+    if (!index) await writeIndex([]);
+    if (legacy) await deleteLegacyOrders();
+    return json(context, { ret: 0, data: { migrated: 0 } });
+  }
+
+  const { migrated } = await runMigration(legacy);
+  return json(context, { ret: 0, data: { migrated } });
 }
 
 export async function onRequestGet(context) {
@@ -845,6 +1307,8 @@ export async function onRequestPost(context) {
   try {
     if (action === 'new') return await handleNew(context);
     if (action === 'update') return await handleUpdate(context);
+    if (action === 'batch') return await handleBatchStatus(context);
+    if (action === 'migrate') return await handleMigrate(context);
     return json(context, { ret: 1, msg: '接口不存在' }, 404);
   } catch (e) {
     return serverError(context, e);
@@ -853,11 +1317,11 @@ export async function onRequestPost(context) {
 
 export async function onRequestDelete(context) {
   const url = new URL(context.request.url);
+  const action = actionOf(url);
   try {
-    if (actionOf(url) !== 'detail') {
-      return json(context, { ret: 1, msg: '接口不存在' }, 404);
-    }
-    return await handleDelete(context, url);
+    if (action === 'detail') return await handleDelete(context, url);
+    if (action === 'batch') return await handleBatchDelete(context, url);
+    return json(context, { ret: 1, msg: '接口不存在' }, 404);
   } catch (e) {
     return serverError(context, e);
   }

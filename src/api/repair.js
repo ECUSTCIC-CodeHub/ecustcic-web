@@ -53,6 +53,8 @@ export function getRepairOrders(options = {}) {
   const query = buildQuery({
     status: options.status,
     keyword: options.keyword,
+    from: options.from,
+    to: options.to,
     limit: options.limit,
     offset: options.offset,
   });
@@ -74,6 +76,29 @@ export function updateRepairOrder(order = {}, token) {
       status: order.status,
       staffNote: order.staffNote,
     }),
+  }).then(res => res.data);
+}
+
+export function batchUpdateRepairOrders({ ids = [], status } = {}, token) {
+  const invalid = requireToken(token);
+  if (invalid) return invalid;
+  return request('/batch', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders(token),
+    },
+    body: JSON.stringify({ ids, status }),
+  }).then(res => res.data);
+}
+
+export function batchDeleteRepairOrders(ids = [], token) {
+  const invalid = requireToken(token);
+  if (invalid) return invalid;
+  const query = ids.length ? `?ids=${ids.join(',')}` : '';
+  return request(`/batch${query}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
   }).then(res => res.data);
 }
 
