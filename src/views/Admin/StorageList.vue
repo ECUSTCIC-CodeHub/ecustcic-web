@@ -109,12 +109,12 @@
             </td>
             <td>
               <a :href="urlOf(item.key)" target="_blank" rel="noopener" class="thumb-link">
-                <img :src="urlOf(item.key)" class="thumb" alt="" loading="lazy" />
+                <img :src="urlOf(item.key)" class="thumb" :alt="fileName(item.key)" loading="lazy" />
               </a>
             </td>
             <td>
-              <div class="file-name">{{ fileName(item.key) }}</div>
-              <div class="file-key">{{ item.key }}</div>
+              <div class="file-name" :title="fileName(item.key)">{{ fileName(item.key) }}</div>
+              <div class="file-key" :title="item.key">{{ item.key }}</div>
             </td>
             <td class="nowrap">{{ sizeText(item.size) }}</td>
             <td>
@@ -482,6 +482,10 @@ export default {
   overflow-x: auto;
 }
 
+.table {
+  min-width: 760px;
+}
+
 .table th {
   font-size: 0.82rem;
   font-weight: 600;
@@ -544,13 +548,19 @@ export default {
   font-weight: 600;
   font-size: 0.9rem;
   color: var(--ink, #1f2937);
-  word-break: break-all;
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .file-key {
   font-size: 0.75rem;
   color: #9ca3af;
-  word-break: break-all;
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .refs {

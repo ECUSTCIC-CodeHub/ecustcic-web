@@ -17,7 +17,7 @@
           data-target="#navbarNav"
           aria-controls="navbarNav"
           aria-expanded="false"
-          aria-label="Toggle navigation"
+          aria-label="切换导航"
         >
           <span class="navbar-toggler-icon"></span>
         </button>
@@ -409,6 +409,20 @@ body,
 @media (max-width: 991px) {
   .user-menu {
     margin-left: 0;
+  }
+
+  /* 移动端折叠菜单里其它导航项都是居中，用户头像也跟随居中 */
+  .user-menu .nav-item {
+    width: 100%;
+  }
+
+  .user-menu .user-dropdown {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .user-menu .user-skeleton {
+    justify-content: center;
   }
 }
 
