@@ -195,9 +195,9 @@
     </form>
 
     <!-- SuccessModal -->
-    <Modal title="Success" text="提交成功!"></Modal>
-    <!-- FailModal -->
-    <Modal title="Error" :text="errorText"></Modal>
+    <Modal id="SuccessModal" title="提交成功" text="我们会尽快联系你"></Modal>
+    <!-- ErrorModal -->
+    <Modal id="ErrorModal" title="提交失败" :text="errorText"></Modal>
   </div>
 </template>
 

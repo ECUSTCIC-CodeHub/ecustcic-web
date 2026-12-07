@@ -107,7 +107,9 @@ test("报修首次提交成功，二次提交需要算术验证码，答错提�
   await fillForm(page);
   await page.getByRole("button", { name: "确认提交" }).click();
   await page.locator("#SuccessModal").waitFor({ state: "visible" });
-  assert.match(await page.locator("#SuccessModal .modal-body").innerText(), /提交成功/);
+  assert.equal(await page.locator("#SuccessModal .modal-title").innerText(), "提交成功");
+  assert.equal(await page.locator("#SuccessModal .modal-footer button").innerText(), "关闭");
+  assert.match(await page.locator("#SuccessModal .modal-body").innerText(), /我们会尽快联系你/);
   await closeModal("#SuccessModal");
   assert.equal(state.posts.length, 1);
   assert.equal(state.posts[0].website, "");
@@ -129,6 +131,7 @@ test("报修首次提交成功，二次提交需要算术验证码，答错提�
   await page.locator("#captchaAnswer").fill("1");
   await page.getByRole("button", { name: "确认提交" }).click();
   await page.locator("#ErrorModal").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#ErrorModal .modal-title").innerText(), "提交失败");
   assert.match(await page.locator("#ErrorModal .modal-body").innerText(), /验证码不正确/);
   await closeModal("#ErrorModal");
   assert.equal(state.challenges, 2);
@@ -138,7 +141,7 @@ test("报修首次提交成功，二次提交需要算术验证码，答错提�
   await page.locator("#captchaAnswer").fill("13");
   await page.getByRole("button", { name: "确认提交" }).click();
   await page.locator("#SuccessModal").waitFor({ state: "visible" });
-  assert.match(await page.locator("#SuccessModal .modal-body").innerText(), /提交成功/);
+  assert.match(await page.locator("#SuccessModal .modal-body").innerText(), /我们会尽快联系你/);
   assert.equal(state.posts.at(-1).captchaToken, "token-2");
   assert.equal(state.posts.at(-1).captchaAnswer, "13");
   assert.equal(await page.locator(".captcha-row").count(), 0);
