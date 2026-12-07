@@ -158,13 +158,13 @@ DELETE 成功为 `{"ret":0,"msg":"deleted"}`。无授权访问隐藏列表或管
 | 字段 | 要求 |
 |---|---|
 | `name` | 必填，去首尾空白后 1 至 20 字符 |
-| `studentNumber` | 必填，匹配 `^1[0-9]{7}$` |
+| `studentNumber` | 必填，8 位数字、`Y` + 8 位数字（`Y` 不区分大小写）或 5 位数字；不满足时提示「请填写学工号」 |
 | `computer` | 可为空，去首尾空白后最多 20 字符，入库保存去空白后的值 |
 | `description` | 必填，去首尾空白后 1 至 200 字符 |
 | `mobilephone` | 可为空，非空时必须匹配 `^1[0-9]{10}$` |
 | `qqNumber` | 可为空，非空时必须匹配 `^[1-9][0-9]{4,11}$` |
 | `mobilephone`、`qqNumber` | 两者至少填写一个 |
-| `captchaToken`、`captchaAnswer` | 同一学号 10 分钟内已有报修单时必填，取自 `challenge` |
+| `captchaToken`、`captchaAnswer` | 同一学工号 10 分钟内已有报修单时必填，取自 `challenge` |
 | `website` | 蜜罐字段，前端不展示；非空时返回成功形状但不写入，`data.id` 为空串 |
 
 提交成功示例：
@@ -178,7 +178,7 @@ DELETE 成功为 `{"ret":0,"msg":"deleted"}`。无授权访问隐藏列表或管
 | HTTP | `code` | `msg` | 场景 |
 |---|---|---|---|
 | 400 | 无 | 字段对应的中文提示 | 字段校验失败 |
-| 400 | `captcha_required` | 请在填写验证码后重新提交 | 同学号 10 分钟内重复提交且未带验证码 |
+| 400 | `captcha_required` | 请在填写验证码后重新提交 | 同学工号 10 分钟内重复提交且未带验证码 |
 | 400 | `captcha_invalid` | 验证码不正确，请重新填写 | 签名、`exp` 或答案任一不通过 |
 | 413 | 无 | 请求体过大 | 请求体超过 8 KiB |
 | 415 | 无 | 请求格式错误 | `new` / `update` 的 `Content-Type` 不是 `application/json` |

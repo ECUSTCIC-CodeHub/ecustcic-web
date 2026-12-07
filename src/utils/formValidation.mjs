@@ -51,12 +51,15 @@ export function passwordFailures(value) {
     .validate(typeof value === "string" ? value : "", { list: true });
 }
 
+// 学工号：8 位数字、Y + 8 位数字（Y 不区分大小写）或 5 位数字
+const studentNumberPattern = /^(?:[0-9]{8}|[Yy][0-9]{8}|[0-9]{5})$/;
+
 export function validateRepairForm(values) {
   const errors = {};
   if (isEmpty(values.name)) errors.name = "请填写姓名";
   else if (values.name.trim().length > 20) errors.name = "姓名不能超过20个字符";
-  if (typeof values.studentNumber !== "string" || !/^1[0-9]{7}$/.test(values.studentNumber)) {
-    errors.studentNumber = "请填写以1开头的8位学号";
+  if (typeof values.studentNumber !== "string" || !studentNumberPattern.test(values.studentNumber)) {
+    errors.studentNumber = "请填写学工号";
   }
   if (typeof values.computer !== "string") errors.computer = "请填写正确的电脑型号";
   else if (values.computer.trim().length > 20) errors.computer = "电脑型号不能超过20个字符";

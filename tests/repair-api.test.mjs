@@ -238,11 +238,36 @@ test("蜜罐字段非空时返回 200 且不落库", async () => {
   assert.equal(kv.data.has("repair:orders"), false);
 });
 
+test("学工号大小写不同仍按同一学工号冷却", async () => {
+  const first = await submitNew({ studentNumber: "Y12345678" });
+  assert.equal(first.status, 200);
+  const second = await submitNew({ studentNumber: "y12345678" });
+  assert.equal(second.status, 400);
+  assert.equal((await second.json()).code, "captcha_required");
+});
+
+test("列表关键词对学工号大小写不敏感", async () => {
+  const created = await submitNew({ studentNumber: "Y12345678" });
+  assert.equal(created.status, 200);
+  const response = await repairApi.onRequestGet(adminContext("/api/repair/list?keyword=y1234"));
+  assert.equal(response.status, 200);
+  const data = (await response.json()).data;
+  assert.equal(data.total, 1);
+  assert.equal(data.orders[0].studentNumber, "Y12345678");
+});
+
+test("学工号接受 8 位数字、Y+8 位数字与 5 位数字", async () => {
+  for (const studentNumber of ["12345678", "23456789", "Y12345678", "Y87654321", "12345"]) {
+    const response = await submitNew({ studentNumber });
+    assert.equal(response.status, 200, studentNumber);
+  }
+});
+
 test("字段校验返回中文提示", async () => {
   const cases = [
     [{ name: "" }, "请填写姓名"],
     [{ name: "张".repeat(21) }, "姓名不能超过20个字符"],
-    [{ studentNumber: "01234567" }, "请填写以1开头的8位学号"],
+    [{ studentNumber: "123456789" }, "请填写学工号"],
     [{ computer: "X".repeat(21) }, "电脑型号不能超过20个字符"],
     [{ description: "   " }, "请填写问题描述"],
     [{ description: "问".repeat(201) }, "问题描述不能超过200个字符"],

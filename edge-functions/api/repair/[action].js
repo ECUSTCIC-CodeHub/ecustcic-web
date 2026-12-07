@@ -48,7 +48,7 @@ const RATE_KEY = 'repair:rate';
 
 // repair:orders 保留上限；超出后丢弃数组末尾（最旧）的记录
 const MAX_ORDERS = 2000;
-// 同一学号 10 分钟内重复提交需要验证码
+// 同一学工号 10 分钟内重复提交需要验证码
 const DEDUPE_WINDOW_MS = 10 * 60 * 1000;
 // 同一 ipHash 10 分钟内最多提交次数。校园网 NAT 共享出口 IP，阈值不要再收紧
 const IP_LIMIT = 15;
@@ -421,7 +421,10 @@ function validateNewBody(body) {
   if (!name) return { error: '请填写姓名' };
   if (name.length > LIMITS.name) return { error: '姓名不能超过20个字符' };
 
-  if (!/^1[0-9]{7}$/.test(fields.studentNumber)) return { error: '请填写以1开头的8位学号' };
+  // 学工号：8 位数字、Y + 8 位数字（Y 不区分大小写）或 5 位数字
+  if (!/^(?:[0-9]{8}|[Yy][0-9]{8}|[0-9]{5})$/.test(fields.studentNumber)) {
+    return { error: '请填写学工号' };
+  }
 
   const computer = fields.computer.trim();
   if (computer.length > LIMITS.computer) return { error: '电脑型号不能超过20个字符' };
@@ -538,8 +541,9 @@ async function handleNew(context) {
 
   const orders = await readOrders();
 
-  // 同一学号 10 分钟内已有报修单时要求验证码，挡重复提交与脚本刷单
-  const duplicated = orders.some(o => String(o.studentNumber || '') === form.studentNumber
+  // 同一学工号 10 分钟内已有报修单时要求验证码，挡重复提交与脚本刷单
+  // 学工号里的 Y 不区分大小写，冷却判断同样归一化后再比
+  const duplicated = orders.some(o => String(o.studentNumber || '').toUpperCase() === form.studentNumber.toUpperCase()
     && withinWindow(o.createdAt, nowMs, DEDUPE_WINDOW_MS));
   if (duplicated) {
     const secret = context.env.OAUTH_STATE_SECRET;

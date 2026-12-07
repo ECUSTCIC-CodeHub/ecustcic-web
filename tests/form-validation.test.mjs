@@ -166,8 +166,11 @@ function useFetch(t, handler) {
 
 const captchaSuccess = { ret: 0, ticket: "test-ticket", randstr: "test-randstr" };
 
-test("报修保留原有学号与手机号规则，电脑型号可空，电话或QQ任一有效即可", () => {
+test("报修学生工学号接受 8 位数字、Y+8 位数字与 5 位数字，手机号规则不变", () => {
   assert.deepEqual(validateRepairForm(repair), {});
+  for (const studentNumber of ["12345678", "23456789", "Y12345678", "y12345678", "12345"]) {
+    assert.deepEqual(validateRepairForm({ ...repair, studentNumber }), {});
+  }
   assert.deepEqual(validateRepairForm({ ...repair, mobilephone: "10000000000" }), {});
   assert.deepEqual(validateRepairForm({ ...repair, mobilephone: "", qqNumber: "12345" }), {});
   assert.deepEqual(validateRepairForm({ ...repair, qqNumber: "123456789012" }), {});
@@ -207,7 +210,7 @@ test("报修联系方式全空或只有空白时同时提示至少填写一个",
 });
 
 for (const [field, invalid, message] of [
-  ["studentNumber", ["", "1234567", "123456789", "22345678", "1234567a", "１２３４５６７８", "12345678\n", 12345678, ["12345678"]], "请填写以1开头的8位学号"],
+  ["studentNumber", ["", "1234567", "123456789", "1234", "123456", "Y1234567", "Y123456789", "Y1234567a", "1234567a", "１２３４５６７８", "12345678\n", 12345678, ["12345678"]], "请填写学工号"],
   ["mobilephone", [" ", "1381234567", "138123456789", "23812345678", "+8613812345678", "138-1234-5678", " 13812345678", "13812345678\n", "１３８１２３４５６７８", 13812345678, ["13812345678"], []], "请填写以1开头的11位手机号"],
   ["qqNumber", [" ", "1234", "1234567890123", "01234", "1234a", "12345 ", "12345\n", "１２３４５", 12345, ["12345"], []], "请填写首位非0的5至12位QQ号"]
 ]) {

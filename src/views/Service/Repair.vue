@@ -29,7 +29,7 @@
       <div class="form-group row">
         <div class="col-md-2 offset-md-2">
           <label for="studentNumber" class="col-form-label form-control">
-            学号
+            学工号
             <span style="color: red;">*</span>
           </label>
         </div>
@@ -39,14 +39,14 @@
             id="studentNumber"
             name="studentNumber"
             class="form-control"
-            placeholder="学号"
+            placeholder="学工号"
             v-model="studentNumber"
             :class="fieldClass('studentNumber')"
             v-bind="ariaAttrs('studentNumber')"
             @input="check('studentNumber')"
             @blur="check('studentNumber')"
             required
-            pattern="^1[0-9]{7}$"
+            pattern="^(?:[0-9]{8}|[Yy][0-9]{8}|[0-9]{5})$"
           />
           <div v-if="checked.studentNumber && errors.studentNumber" id="studentNumber-error" class="invalid-feedback" role="alert">{{ errors.studentNumber }}</div>
         </div>
@@ -134,7 +134,7 @@
             :class="fieldClass('qqNumber')"
             v-bind="ariaAttrs('qqNumber')"
             @input="checkContact"
-            pattern="^1[0-9]{4,11}$"
+            pattern="^[1-9][0-9]{4,11}$"
           />
           <div v-if="checked.qqNumber && errors.qqNumber" id="qqNumber-error" class="invalid-feedback" role="alert">{{ errors.qqNumber }}</div>
         </div>
@@ -179,7 +179,7 @@
             autocomplete="off"
             v-model="captchaAnswer"
           />
-          <small class="form-text text-muted">该学号刚刚提交过报修，请计算并填写结果</small>
+          <small class="form-text text-muted">该学工号刚刚提交过报修，请计算并填写结果</small>
         </div>
       </div>
 
