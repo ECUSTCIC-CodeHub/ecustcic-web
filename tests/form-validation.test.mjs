@@ -389,12 +389,13 @@ test("报修首次提交直接成功，请求体字段与代码一致且蜜罐�
 test("报修二次提交返回 captcha_required 时显示验证码面板，不显示成功提示", async t => {
   const requests = useFetch(t, request => request.url === "/api/repair/challenge"
     ? { json: { ret: 0, data: { token: "token-1", question: "7 + 6 = ?", expiresIn: 300 } } }
-    : { status: 400, json: { ret: 1, code: "captcha_required", msg: "请在填写验证码后重新提交" } });
+    : { status: 400, json: { ret: 1, code: "captcha_required", msg: "该网络刚刚提交过报修，请填写验证码后继续" } });
   const { form, modals } = createRepairForm();
   Object.assign(form, repair);
   await form.submit();
   assert.deepEqual(requests.map(request => request.url), ["/api/repair/new", "/api/repair/challenge"]);
   assert.deepEqual({ ...form.captcha }, { token: "token-1", question: "7 + 6 = ?" });
+  assert.equal(form.captchaHint, "该网络刚刚提交过报修，请填写验证码后继续");
   assert.deepEqual(modals, []);
   assert.equal(form.submitting, false);
 });

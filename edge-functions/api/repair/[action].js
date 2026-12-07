@@ -53,6 +53,42 @@ const DEDUPE_WINDOW_MS = 10 * 60 * 1000;
 // 同一 ipHash 10 分钟内最多提交次数。校园网 NAT 共享出口 IP，阈值不要再收紧
 const IP_LIMIT = 15;
 const IP_WINDOW_MS = 10 * 60 * 1000;
+// 同一 IP 10 分钟内已有成功提交时，再次提交需要验证码（白名单与 unknown 兜底桶除外）
+const IP_DEDUPE_WINDOW_MS = 10 * 60 * 1000;
+// 校园网出口 IP 段白名单：这些出口是共享 NAT，命中后跳过 IP 频控与 IP 验证码
+export const TRUSTED_CIDRS = [
+  '210.51.42.0/24',
+  '210.13.73.32/28',
+  '58.246.50.1/25',
+  '202.120.96.0/20',
+  '59.78.88.0/21',
+  '59.78.96.0/20',
+  '175.185.0.0/20',
+  '49.52.32.0/20',
+  '219.220.218.0/23',
+  '219.220.220.0/22',
+  '180.169.49.128/25',
+  '116.247.126.120/29',
+  '116.236.209.128/26',
+  '116.236.209.192/26',
+  '116.228.3.0/28',
+  '116.228.241.0/24',
+  '101.230.76.128/25',
+  '114.94.170.64/26',
+  '2408:860c:0:9300::/56',
+  '2408:860c:91::/48',
+  '2408:860c:40::/48',
+  '2001:da8:8007::/48',
+  '240c:0704::/32',
+  '240e:0688:0044::/48',
+  '240e:0688:0043::/48',
+  '240e:0688:0048::/48'
+];
+const TRUSTED_RANGES = TRUSTED_CIDRS.map(cidr => {
+  const range = parseCidr(cidr);
+  if (!range) console.warn(`[repair] 白名单网段格式非法，已忽略：${cidr}`);
+  return range;
+}).filter(Boolean);
 // 取不到客户端 IP 时的固定频控桶：所有匿名请求共享计数，仍参与频控（fail-closed），
 // 因此阈值放宽到 IP_LIMIT 的两倍
 const UNKNOWN_IP = 'unknown';
@@ -266,11 +302,110 @@ function clientIp(request) {
   return null;
 }
 
-// 能取到 IP 才哈希；取不到时回落到共享固定桶，仍参与频控
-async function ipHashOf(request) {
-  const ip = clientIp(request);
-  if (!ip) return UNKNOWN_IP;
-  return (await sha256Hex(ip)).slice(0, 32);
+// 去掉 IPv6 方括号、端口与 zone id，方便做网段匹配
+function normalizeIp(raw) {
+  let text = String(raw || '').trim();
+  if (!text) return '';
+  if (text.startsWith('[')) {
+    const end = text.indexOf(']');
+    if (end > 0) text = text.slice(1, end);
+  } else if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(text)) {
+    text = text.slice(0, text.lastIndexOf(':'));
+  }
+  const mapped = text.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i);
+  if (mapped) text = mapped[1];
+  return text.split('%')[0];
+}
+
+function parseIpv4(text) {
+  const parts = String(text || '').split('.');
+  if (parts.length !== 4) return null;
+  const bytes = new Uint8Array(4);
+  for (let i = 0; i < 4; i++) {
+    if (!/^\d{1,3}$/.test(parts[i])) return null;
+    const value = Number(parts[i]);
+    if (value > 255) return null;
+    bytes[i] = value;
+  }
+  return bytes;
+}
+
+// 支持压缩写法、内嵌 IPv4 与 zone id 的 IPv6
+function parseIpv6(text) {
+  let value = String(text || '').trim().toLowerCase();
+  if (!value || value.indexOf(':') < 0) return null;
+  value = value.split('%')[0];
+
+  const v4 = value.match(/(^|:)((?:\d{1,3}\.){3}\d{1,3})$/);
+  if (v4) {
+    const bytes = parseIpv4(v4[2]);
+    if (!bytes) return null;
+    const hi = ((bytes[0] << 8) | bytes[1]).toString(16);
+    const lo = ((bytes[2] << 8) | bytes[3]).toString(16);
+    value = value.slice(0, value.length - v4[2].length) + hi + ':' + lo;
+  }
+
+  const halves = value.split('::');
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(':') : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  let groups;
+  if (halves.length === 2) {
+    const missing = 8 - head.length - tail.length;
+    if (missing < 1) return null;
+    groups = head.concat(new Array(missing).fill('0'), tail);
+  } else {
+    if (head.length !== 8) return null;
+    groups = head;
+  }
+
+  const bytes = new Uint8Array(16);
+  for (let i = 0; i < 8; i++) {
+    if (!/^[0-9a-f]{1,4}$/.test(groups[i])) return null;
+    const value16 = parseInt(groups[i], 16);
+    bytes[i * 2] = value16 >> 8;
+    bytes[i * 2 + 1] = value16 & 0xff;
+  }
+  return bytes;
+}
+
+function ipBytes(text) {
+  return parseIpv4(text) || parseIpv6(text);
+}
+
+function parseCidr(text) {
+  const [address, prefixText] = String(text || '').split('/');
+  const bytes = ipBytes(address);
+  const prefix = Number(prefixText);
+  if (!bytes) return null;
+  if (!Number.isInteger(prefix) || prefix < 0 || prefix > bytes.length * 8) return null;
+  return { bytes, prefix };
+}
+
+function inRange(bytes, range) {
+  if (bytes.length !== range.bytes.length) return false;
+  let remaining = range.prefix;
+  for (let i = 0; i < bytes.length; i++) {
+    if (remaining <= 0) return true;
+    const take = Math.min(8, remaining);
+    const mask = take === 8 ? 0xff : (0xff << (8 - take)) & 0xff;
+    if ((bytes[i] & mask) !== (range.bytes[i] & mask)) return false;
+    remaining -= take;
+  }
+  return true;
+}
+
+// IPv4 与 IPv6 统一成字节序列文本，避免同一客户端的不同写法产生多个频控桶
+function canonicalIpText(raw) {
+  const bytes = ipBytes(normalizeIp(raw));
+  return bytes ? Array.from(bytes).join('.') : null;
+}
+
+// 导出的纯函数便于测试：白名单命中时不参与 IP 频控与 IP 验证码
+export function isTrustedIp(raw) {
+  const bytes = ipBytes(normalizeIp(raw));
+  if (!bytes) return false;
+  return TRUSTED_RANGES.some(range => inRange(bytes, range));
 }
 
 // id 只接受数字或纯数字字符串；其它值（例如 "undefined"）一律非法，不参与记录匹配
@@ -527,15 +662,20 @@ async function handleNew(context) {
   if (checked.error) return json(context, { ret: 1, msg: checked.error }, 400);
   const form = checked.value;
 
-  const ipHash = await ipHashOf(context.request);
+  const ip = clientIp(context.request);
+  const trusted = isTrustedIp(ip);
+  const canonical = canonicalIpText(ip);
+  const ipHash = canonical ? (await sha256Hex(canonical)).slice(0, 32) : UNKNOWN_IP;
   const nowMs = Date.now();
   const ipLimit = ipHash === UNKNOWN_IP ? UNKNOWN_IP_LIMIT : IP_LIMIT;
 
   const rate = await readRate();
   pruneRate(rate, nowMs);
-  const recent = (Array.isArray(rate[ipHash]) ? rate[ipHash] : [])
-    .filter(ts => ts > nowMs - IP_WINDOW_MS);
-  if (recent.length >= ipLimit) {
+  const timestamps = Array.isArray(rate[ipHash]) ? rate[ipHash] : [];
+  const recent = timestamps.filter(ts => ts > nowMs - IP_WINDOW_MS);
+
+  // 白名单出口是校园网共享 NAT，既不计数也不触发 IP 验证码
+  if (!trusted && recent.length >= ipLimit) {
     return json(context, { ret: 1, code: 'too_many_requests', msg: '提交太频繁了，请稍后再试' }, 429);
   }
 
@@ -543,16 +683,24 @@ async function handleNew(context) {
 
   // 同一学工号 10 分钟内已有报修单时要求验证码，挡重复提交与脚本刷单
   // 学工号里的 Y 不区分大小写，冷却判断同样归一化后再比
-  const duplicated = orders.some(o => String(o.studentNumber || '').toUpperCase() === form.studentNumber.toUpperCase()
+  const studentDuplicated = orders.some(o => String(o.studentNumber || '').toUpperCase() === form.studentNumber.toUpperCase()
     && withinWindow(o.createdAt, nowMs, DEDUPE_WINDOW_MS));
-  if (duplicated) {
+  // 同一 IP 10 分钟内已有成功提交时也要验证码；unknown 兜底桶不启用，
+  // 否则平台 IP 头缺失时会把所有用户当成同一个 IP
+  const ipDuplicated = !trusted && ipHash !== UNKNOWN_IP
+    && timestamps.some(ts => ts > nowMs - IP_DEDUPE_WINDOW_MS);
+
+  if (studentDuplicated || ipDuplicated) {
     const secret = context.env.OAUTH_STATE_SECRET;
     if (!secret) {
       console.error('[repair] OAUTH_STATE_SECRET 未配置，无法校验验证码');
       return json(context, { ret: 1, msg: '验证码服务未配置，请联系管理员' }, 503);
     }
     if (!hasCaptcha(body)) {
-      return json(context, { ret: 1, code: 'captcha_required', msg: '请在填写验证码后重新提交' }, 400);
+      const message = studentDuplicated
+        ? '该学工号刚刚提交过报修，无需重复提交'
+        : '该网络刚刚提交过报修，请填写验证码后继续';
+      return json(context, { ret: 1, code: 'captcha_required', msg: message }, 400);
     }
     if (!(await verifyCaptcha(body.captchaToken, body.captchaAnswer, secret))) {
       return json(context, { ret: 1, code: 'captcha_invalid', msg: '验证码不正确，请重新填写' }, 400);
@@ -584,10 +732,12 @@ async function handleNew(context) {
   }
   await writeOrders(orders);
 
-  rate[ipHash] = (Array.isArray(rate[ipHash]) ? rate[ipHash] : [])
-    .filter(ts => ts > nowMs - RATE_KEEP_MS)
-    .concat(nowMs);
-  await writeRate(rate);
+  if (!trusted) {
+    rate[ipHash] = (Array.isArray(rate[ipHash]) ? rate[ipHash] : [])
+      .filter(ts => ts > nowMs - RATE_KEEP_MS)
+      .concat(nowMs);
+    await writeRate(rate);
+  }
 
   // 只回传 id 与创建时间，避免任何 PII 出现在公开接口响应里
   return json(context, { ret: 0, data: { id, createdAt } });

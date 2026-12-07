@@ -53,7 +53,7 @@ function createRepairRoute(state) {
         }
         return route.fulfill({
           status: 400,
-          json: { ret: 1, code: "captcha_required", msg: "请在填写验证码后重新提交" }
+          json: { ret: 1, code: "captcha_required", msg: "该学工号刚刚提交过报修，无需重复提交" }
         });
       }
       if (body.captchaAnswer !== "13") {
@@ -121,6 +121,7 @@ test("报修首次提交成功，二次提交需要算术验证码，答错提�
   await page.getByRole("button", { name: "确认提交" }).click();
   await page.locator(".captcha-row").waitFor();
   assert.equal(await page.locator(".captcha-question").innerText(), QUESTION);
+  assert.match(await page.locator(".captcha-row .form-text").innerText(), /该学工号刚刚提交过报修，无需重复提交/);
   assert.equal(await page.locator(".captcha-row").count(), 1);
   assert.equal(await page.locator("#SuccessModal").isVisible(), false);
   assert.equal(state.challenges, 1);

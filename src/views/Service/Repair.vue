@@ -179,7 +179,7 @@
             autocomplete="off"
             v-model="captchaAnswer"
           />
-          <small class="form-text text-muted">该学工号刚刚提交过报修，请计算并填写结果</small>
+          <small class="form-text text-muted">{{ captchaHint }}</small>
         </div>
       </div>
 
@@ -261,6 +261,7 @@ export default {
       captchaAnswer: "",
       captchaLoading: false,
       captchaSeq: 0,
+      captchaHint: "请在填写验证码后重新提交",
 
       errorText: "服务似乎暂时不可用呢!"
     };
@@ -317,6 +318,7 @@ export default {
       this.captchaAnswer = "";
       this.captchaLoading = false;
       this.captchaSeq += 1;
+      this.captchaHint = "请在填写验证码后重新提交";
       Object.keys(this.checked).forEach(name => {
         this.checked[name] = false;
       });
@@ -355,6 +357,7 @@ export default {
       if (error.code === "captcha_required") {
         this.captcha = null;
         this.captchaAnswer = "";
+        this.captchaHint = error.message || "请在填写验证码后重新提交";
         await this.refreshCaptcha();
         return;
       }

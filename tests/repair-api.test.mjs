@@ -196,7 +196,7 @@ test("同一学号 10 分钟内重复提交返回 captcha_required", async () =>
   const body = await response.json();
   assert.equal(body.ret, 1);
   assert.equal(body.code, "captcha_required");
-  assert.equal(body.msg, "请在填写验证码后重新提交");
+  assert.equal(body.msg, "该学工号刚刚提交过报修，无需重复提交");
 });
 
 test("验证码答案错误返回 captcha_invalid", async () => {
@@ -258,7 +258,7 @@ test("列表关键词对学工号大小写不敏感", async () => {
 
 test("学工号接受 8 位数字、Y+8 位数字与 5 位数字", async () => {
   for (const studentNumber of ["12345678", "23456789", "Y12345678", "Y87654321", "12345"]) {
-    const response = await submitNew({ studentNumber });
+    const response = await submitNew({ studentNumber }, { ip: "202.120.96.5" });
     assert.equal(response.status, 200, studentNumber);
   }
 });
@@ -296,16 +296,177 @@ test("computer 去首尾空白后再判长度与入库", async () => {
 
 // ── IP 频控 ──
 
-test("同一 IP 第 16 次提交返回 429", async () => {
-  for (let i = 0; i < 15; i++) {
-    const response = await submitNew({ studentNumber: String(10000000 + i) });
-    assert.equal(response.status, 200, `第 ${i + 1} 次应成功`);
-  }
+test("同一 IP 10 分钟内第 16 次提交返回 429", async () => {
+  const now = Date.now();
+  kv.seed("repair:rate", {
+    [expectedHash("10.0.0.1")]: Array.from({ length: 15 }, (_, i) => now - i * 1000)
+  });
   const response = await submitNew({ studentNumber: "12345678" });
   assert.equal(response.status, 429);
   const body = await response.json();
   assert.equal(body.ret, 1);
   assert.equal(body.code, "too_many_requests");
+  assert.equal(kv.data.has("repair:orders"), false);
+});
+
+test("同一 IP 10 分钟内第二次提交需要网络验证码，答对后放行", async () => {
+  const first = await submitNew({ studentNumber: "12345678" }, { ip: "203.0.113.9" });
+  assert.equal(first.status, 200);
+
+  const second = await submitNew({ studentNumber: "23456789" }, { ip: "203.0.113.9" });
+  assert.equal(second.status, 400);
+  const secondBody = await second.json();
+  assert.equal(secondBody.code, "captcha_required");
+  assert.equal(secondBody.msg, "该网络刚刚提交过报修，请填写验证码后继续");
+
+  const { token, question } = await challenge();
+  const third = await submitNew({
+    studentNumber: "23456789",
+    captchaToken: token,
+    captchaAnswer: String(solveQuestion(question))
+  }, { ip: "203.0.113.9" });
+  assert.equal(third.status, 200);
+});
+
+test("同一客户端的 IPv4 与 IPv4-mapped 写法落到同一个频控桶", async () => {
+  const first = await submitNew({ studentNumber: "12345678" }, { ip: "203.0.113.50" });
+  assert.equal(first.status, 200);
+  const second = await submitNew({ studentNumber: "23456789" }, { ip: "::ffff:203.0.113.50" });
+  assert.equal(second.status, 400);
+  assert.equal((await second.json()).code, "captcha_required");
+  assert.equal(Object.keys(kv.read("repair:rate")).length, 1);
+});
+
+test("白名单 IP 跳过 IP 频控与网络验证码", async () => {
+  for (let i = 0; i < 3; i++) {
+    const response = await submitNew({ studentNumber: String(20000000 + i) }, { ip: "202.120.96.5" });
+    assert.equal(response.status, 200, `第 ${i + 1} 次应成功`);
+  }
+  assert.equal(kv.data.has("repair:rate"), false);
+});
+
+test("白名单覆盖 IPv6 校园网段", async () => {
+  const first = await submitNew({ studentNumber: "12345678" }, { ip: "2408:860c:0:9300::1" });
+  assert.equal(first.status, 200);
+  const second = await submitNew({ studentNumber: "23456789" }, { ip: "2408:860c:0:9300::2" });
+  assert.equal(second.status, 200);
+});
+
+function ipToBigInt(ip) {
+  if (ip.includes(":")) {
+    let text = ip.toLowerCase();
+    const v4 = text.match(/(^|:)((?:\d{1,3}\.){3}\d{1,3})$/);
+    if (v4) {
+      const parts = v4[2].split(".").map(Number);
+      text = text.slice(0, text.length - v4[2].length)
+        + ((parts[0] << 8) | parts[1]).toString(16) + ":"
+        + ((parts[2] << 8) | parts[3]).toString(16);
+    }
+    const halves = text.split("::");
+    const head = halves[0] ? halves[0].split(":") : [];
+    const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+    const groups = halves.length === 2
+      ? head.concat(new Array(8 - head.length - tail.length).fill("0"), tail)
+      : head;
+    return groups.reduce((value, group) => (value << 16n) | BigInt(parseInt(group, 16)), 0n);
+  }
+  return ip.split(".").reduce((value, part) => (value << 8n) | BigInt(Number(part)), 0n);
+}
+
+function bigIntToIp(value, bits) {
+  if (bits === 32) {
+    return [24n, 16n, 8n, 0n].map(shift => Number((value >> shift) & 255n)).join(".");
+  }
+  const groups = [];
+  for (let shift = 112n; shift >= 0n; shift -= 16n) {
+    groups.push(((value >> shift) & 0xffffn).toString(16));
+  }
+  return groups.join(":");
+}
+
+test("白名单清单与需求逐条一致，且每个网段边界匹配", () => {
+  assert.deepEqual(repairApi.TRUSTED_CIDRS, [
+    "210.51.42.0/24",
+    "210.13.73.32/28",
+    "58.246.50.1/25",
+    "202.120.96.0/20",
+    "59.78.88.0/21",
+    "59.78.96.0/20",
+    "175.185.0.0/20",
+    "49.52.32.0/20",
+    "219.220.218.0/23",
+    "219.220.220.0/22",
+    "180.169.49.128/25",
+    "116.247.126.120/29",
+    "116.236.209.128/26",
+    "116.236.209.192/26",
+    "116.228.3.0/28",
+    "116.228.241.0/24",
+    "101.230.76.128/25",
+    "114.94.170.64/26",
+    "2408:860c:0:9300::/56",
+    "2408:860c:91::/48",
+    "2408:860c:40::/48",
+    "2001:da8:8007::/48",
+    "240c:0704::/32",
+    "240e:0688:0044::/48",
+    "240e:0688:0043::/48",
+    "240e:0688:0048::/48"
+  ]);
+
+  const ranges = repairApi.TRUSTED_CIDRS.map(cidr => {
+    const [address, prefixText] = cidr.split("/");
+    const bits = address.includes(":") ? 128 : 32;
+    const size = 1n << BigInt(bits - Number(prefixText));
+    return { bits, base: ipToBigInt(address) & ~(size - 1n), size };
+  });
+  const expectedTrusted = (value, bits) => ranges.some(range =>
+    range.bits === bits && value >= range.base && value < range.base + range.size);
+
+  // 相邻网段（如 59.78.88/21 与 59.78.96/20）拼在一起，所以按整体并集判断，
+  // 同时覆盖网络地址、末地址与紧邻的下一个地址
+  for (const range of ranges) {
+    for (const offset of [0n, range.size - 1n, range.size]) {
+      const value = range.base + offset;
+      if (value >= 1n << BigInt(range.bits)) continue;
+      const ip = bigIntToIp(value, range.bits);
+      assert.equal(repairApi.isTrustedIp(ip), expectedTrusted(value, range.bits), ip);
+    }
+  }
+});
+
+test("白名单网段按前缀匹配，含 host 位归一化与 IPv4-mapped IPv6", () => {
+  for (const ip of [
+    "210.51.42.1",
+    "210.13.73.33",
+    "58.246.50.1",
+    "58.246.50.127",
+    "202.120.96.0",
+    "202.120.111.255",
+    "2408:860c:0:9300::1",
+    "2408:860c:91::1",
+    "2408:860c:40::1",
+    "2001:da8:8007::1",
+    "240c:0704::1",
+    "240e:688:44::1",
+    "240e:688:43::1",
+    "240e:688:48::1",
+    "::ffff:202.120.96.5"
+  ]) {
+    assert.equal(repairApi.isTrustedIp(ip), true, ip);
+  }
+  for (const ip of [
+    "210.51.43.1",
+    "58.246.50.128",
+    "202.120.112.0",
+    "2408:860c:0:9400::1",
+    "2001:da8:8008::1",
+    "240d::1",
+    "not-an-ip",
+    ""
+  ]) {
+    assert.equal(repairApi.isTrustedIp(ip), false, ip);
+  }
 });
 
 test("取不到 IP 时回落到 unknown 共享桶，第 31 次返回 429", async () => {
