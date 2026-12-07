@@ -36,6 +36,7 @@ import AdminLayout from "@/views/Admin/AdminLayout.vue";
 import ActivityList from "@/views/Admin/ActivityList.vue";
 import ActivityEditor from "@/views/Admin/ActivityEditor.vue";
 import StorageList from "@/views/Admin/StorageList.vue";
+import RepairList from "@/views/Admin/RepairList.vue";
 
 // 其他
 import Others from "@/views/Others/Others.vue";
@@ -333,6 +334,14 @@ const router = createRouter({
           component: StorageList,
           meta: {
             title: "CIC-图片存储"
+          }
+        },
+        {
+          path: "repair",
+          name: "admin-repair",
+          component: RepairList,
+          meta: {
+            title: "CIC-报修单"
           }
         }
       ]

@@ -22,7 +22,7 @@
       <div class="cic-hero-overlay">
         <span class="cic-hero-tag">CIC · ADMIN</span>
         <h1>内容管理</h1>
-        <p>活动 · 快讯 · 封面与正文统一维护</p>
+        <p>活动 · 快讯 · 报修 · 封面与正文统一维护</p>
       </div>
     </div>
 
@@ -64,6 +64,7 @@
             <router-link to="/admin/activity" class="admin-tab">活动管理</router-link>
             <router-link to="/admin/news" class="admin-tab">快讯管理</router-link>
             <router-link to="/admin/storage" class="admin-tab">图片存储</router-link>
+            <router-link to="/admin/repair" class="admin-tab">报修单</router-link>
           </nav>
           <a href="/api/auth/logout" class="logout-link">退出登录</a>
         </div>

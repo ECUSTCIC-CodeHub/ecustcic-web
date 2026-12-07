@@ -12,6 +12,8 @@
 //    （命名空间名仅支持字母、数字、下划线，不支持连字符）
 // 4. 将命名空间绑定到本项目（ecustcic-web），
 //    变量名必须填：activities_kv（与 edge-functions 中代码引用一致）
+//    同一个命名空间同时存放活动内容（activities:list）与报修数据
+//    （repair:orders / repair:rate），不需要新增绑定
 // 5. 在项目的「环境变量」中添加：
 //    OAUTH_STATE_SECRET = <随机长字符串，必填>
 //    （会话与管理令牌的签名密钥；未配置时 /api/auth/* 直接返回 500）
@@ -42,6 +44,34 @@
 // 所有接口返回 { ret: 0, data: ... } 或 { ret: 1, msg: '...' }，
 // 与原后端 /api/activity/* 的响应结构保持兼容。
 //
+// ## 报修接口（/api/repair/*）
+//
+// 实现：edge-functions/api/repair/[action].js
+//
+//   GET    /api/repair/challenge              算术验证码（公开，token 有效期 5 分钟）
+//   POST   /api/repair/new                    提交报修单（公开）
+//   GET    /api/repair/list                   列表（?status=pending|processing|done|all
+//                                             &keyword=&limit=&offset=，需管理令牌；
+//                                             limit 缺省 50、最大 200，offset 缺省 0）
+//   POST   /api/repair/update                 更新状态 / 处理备注（需管理令牌，仅接受 JSON）
+//   DELETE /api/repair/detail?id=xxx          删除（需管理令牌）
+//
+// KV 键（与活动内容共用 activities_kv 命名空间）：
+//   repair:orders  报修单数组，新单在前，最多保留 2000 条，超出丢弃最旧记录并告警丢弃条数
+//   repair:rate    { [ipHash]: [时间戳, ...] }，写入前清理 1 小时前的条目
+//
+// 限制：同一学号 10 分钟内再次提交需要验证码；同一 ipHash 10 分钟内最多提交
+// 15 次（校园网 NAT 共享出口 IP，阈值不宜再收紧）；取不到客户端 IP 时回落到
+// 共享桶 unknown，阈值放宽到 30 次，不再跳过频控；website 蜜罐字段非空时返回
+// 成功形状（id 为空串）但不落库。ipHash 取 eo-connecting-ip、x-real-ip、
+// x-forwarded-for 最后一段中的第一个可用值，是客户端 IP 的 SHA-256 前 32 位，
+// 只用于服务端频控，绝不出现在任何响应里。
+//
+// 健壮性：POST /api/repair/new 与 /update 只接受 application/json（允许 charset），
+// 否则 415 请求格式错误；键存在但值形状损坏（orders 不是数组、rate 不是对象）
+// 视为数据损坏，直接 500 服务暂时不可用，不静默当成空数据；日志只打简短原因，
+// 不打印请求体与个人信息。
+//
 // ## 写入示例（ curl ）
 //
 //   curl -X POST https://www.ecustcic.com/api/activity/all \
@@ -62,6 +92,14 @@
 // ## 注意事项
 //
 // - KV 为最终一致（≤ 60 秒全球同步），更新后极短时间内可能读到旧值
+// - activities:list、repair:orders、repair:rate 都是整键读改写，不是事务：
+//   并发提交或后台同时处理时，后写入的一方会覆盖前一次的结果，
+//   极端情况下可能丢单或漏计频控，报修量级可接受
+// - 报修与活动两个函数里的 isAdmin / corsHeaders / HMAC 工具同构，
+//   修改鉴权或 CORS 时必须同步（两套运行时，暂不抽公共模块）
+// - 客户端 IP 依次取 eo-connecting-ip、x-real-ip、x-forwarded-for 最后一段；
+//   三者都缺失时回落到共享频控桶。首次请求会打一条 info 日志记录实际命中的头名
+//   （不含 IP），上线后据此确认平台注入了哪个头
 // - 写入频率：首页每 5-10 分钟轮询一次足够，避免高频读（KV 无需担心，
 //   但 edge function 有 CPU 200ms 限制，本用例足够）
 // - 本地开发：edgeone pages link 绑定项目后，edgeone pages dev 即可本地测试

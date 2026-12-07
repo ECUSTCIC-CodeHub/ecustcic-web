@@ -54,14 +54,14 @@ export function passwordFailures(value) {
 export function validateRepairForm(values) {
   const errors = {};
   if (isEmpty(values.name)) errors.name = "请填写姓名";
-  else if (values.name.length > 20) errors.name = "姓名不能超过20个字符";
+  else if (values.name.trim().length > 20) errors.name = "姓名不能超过20个字符";
   if (typeof values.studentNumber !== "string" || !/^1[0-9]{7}$/.test(values.studentNumber)) {
     errors.studentNumber = "请填写以1开头的8位学号";
   }
   if (typeof values.computer !== "string") errors.computer = "请填写正确的电脑型号";
-  else if (values.computer.length > 20) errors.computer = "电脑型号不能超过20个字符";
+  else if (values.computer.trim().length > 20) errors.computer = "电脑型号不能超过20个字符";
   if (isEmpty(values.description)) errors.description = "请填写问题描述";
-  else if (values.description.length > 200) errors.description = "问题描述不能超过200个字符";
+  else if (values.description.trim().length > 200) errors.description = "问题描述不能超过200个字符";
   if (typeof values.mobilephone !== "string" || (values.mobilephone !== "" && !/^1[0-9]{10}$/.test(values.mobilephone))) {
     errors.mobilephone = "请填写以1开头的11位手机号";
   }

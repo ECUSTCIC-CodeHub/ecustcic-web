@@ -49,7 +49,7 @@ OAuth 回调使用服务端 `${SITE_URL}/api/auth/callback`，不因 Vite 代理
 | `BS_OAUTH_SCOPE` | 默认 `User.Read`；显式空字符串时发送空的 `scope=` |
 | `MACHINE_TOKEN` | 可选机器凭据，用于脚本访问管理接口；不由 `/api/auth/token` 下发给浏览器 |
 | `MAKERS_MODELS_KEY` | AI 检测必需的服务端上游密钥；缺失时检测接口返回 500 |
-| `activities_kv` | 平台 KV 命名空间绑定的全局变量，内容键为 `activities:list`；不是前端环境变量 |
+| `activities_kv` | 平台 KV 命名空间绑定的全局变量，内容键为 `activities:list`、`repair:orders`、`repair:rate`；不是前端环境变量 |
 
 Blob 函数使用名为 `activity-covers` 的 store，只处理 `covers/` 前缀。服务端变量配置在 EdgeOne 函数环境中，不要加 `VITE_` / `VUE_APP_` 前缀。历史 `ADMIN_TOKEN` 不属于当前管理认证接口。
 
@@ -66,7 +66,7 @@ Blob 函数使用名为 `activity-covers` 的 store，只处理 `covers/` 前缀
 
 `src/main.js` 保留 `$ajax` 的 Axios 兼容行为：默认表单编码 `application/x-www-form-urlencoded;charset=UTF-8`，超时 15 秒；存在 Vuex token 时原样写入 `Authorization`，并按 `qs.stringify(..., { indices: false })` 序列化表单。`src/api/` 中的原生 `fetch` 不经过该拦截器。旧表单和签到等历史页面中的调用不意味着本仓库当前函数目录已包含对应后端实现。
 
-活动、图片、存储函数仅在 `Origin` 匹配 `SITE_URL` 时回显 CORS 来源，允许 `Content-Type, Authorization`；各自 `OPTIONS` 返回 204。AI 检测同样只匹配 `SITE_URL`，额外允许凭证，方法为 `POST, OPTIONS`、请求头为 `Content-Type`。认证函数未提供通用跨域 CORS 响应。不要将开发代理解释为放开服务端 CORS。
+活动、报修、图片、存储函数仅在 `Origin` 匹配 `SITE_URL` 时回显 CORS 来源，允许 `Content-Type, Authorization`；各自 `OPTIONS` 返回 204。AI 检测同样只匹配 `SITE_URL`，额外允许凭证，方法为 `POST, OPTIONS`、请求头为 `Content-Type`。认证函数未提供通用跨域 CORS 响应。不要将开发代理解释为放开服务端 CORS。
 
 多数本站 JSON 接口以 `ret: 0` 表示成功，以 `ret: 1`、`msg` 和 HTTP 状态表示失败；调用者应同时检查 HTTP 状态与 `ret`。OAuth 跳转、图片二进制以及部分配置错误不遵循 JSON 包装；上传成功的 `url/key` 位于顶层。
 
@@ -130,6 +130,82 @@ POST 与详情 GET 的成功结构均为 `{"ret":0,"data":{…完整条目…}}`
 ```
 
 DELETE 成功为 `{"ret":0,"msg":"deleted"}`。无授权访问隐藏列表或管理写入返回 401；普通详情请求不会因仅附带 Bearer 就显示草稿，未匹配可见条目时返回 404。动态 JSON 设置 `Cache-Control: no-store`。
+
+## 报修
+
+实现：`edge-functions/api/repair/[action].js`。旧报修后端已不存在，`/api/repair/*` 由该 Edge Function 提供；未命中的路径仍会由 `edgeone.json` 的 SPA 回退返回 `index.html`。
+
+| 方法与路径 | 认证 | 查询字段与请求字段 |
+|---|---|---|
+| `GET /api/repair/challenge` | 公开 | 无请求体；返回算术验证码题面与签名 token |
+| `POST /api/repair/new` | 公开 | JSON 字段见下表 |
+| `GET /api/repair/list` | 管理 Bearer | 查询参数 `status`、`keyword`、`limit`、`offset` |
+| `POST /api/repair/update` | 管理 Bearer | JSON：`id`、`status`、可选 `staffNote`；仅接受 `application/json` |
+| `DELETE /api/repair/detail` | 管理 Bearer | 必填查询参数 `id`，无请求体 |
+
+`POST /api/repair/new` 与 `POST /api/repair/update` 只接受 `Content-Type: application/json`（允许带 `charset` 参数），其它类型直接返回 415，不读取请求体。
+
+验证码成功示例：
+
+```json
+{"ret":0,"data":{"token":"<payload>.<signature>","question":"7 + 6 = ?","expiresIn":300}}
+```
+
+`token` 为 `base64url(JSON{a,b,op,exp})` 与用 `OAUTH_STATE_SECRET` 计算的 HmacSHA256 签名，以 `.` 拼接，`op` 为 `+`、`-`、`×`（减法保证结果非负，乘法操作数不超过 9），`exp` 为签发后 300 秒。`OAUTH_STATE_SECRET` 缺失时返回 500 和 `验证码服务未配置`。
+
+提交字段：
+
+| 字段 | 要求 |
+|---|---|
+| `name` | 必填，去首尾空白后 1 至 20 字符 |
+| `studentNumber` | 必填，匹配 `^1[0-9]{7}$` |
+| `computer` | 可为空，去首尾空白后最多 20 字符，入库保存去空白后的值 |
+| `description` | 必填，去首尾空白后 1 至 200 字符 |
+| `mobilephone` | 可为空，非空时必须匹配 `^1[0-9]{10}$` |
+| `qqNumber` | 可为空，非空时必须匹配 `^[1-9][0-9]{4,11}$` |
+| `mobilephone`、`qqNumber` | 两者至少填写一个 |
+| `captchaToken`、`captchaAnswer` | 同一学号 10 分钟内已有报修单时必填，取自 `challenge` |
+| `website` | 蜜罐字段，前端不展示；非空时返回成功形状但不写入，`data.id` 为空串 |
+
+提交成功示例：
+
+```json
+{"ret":0,"data":{"id":1767000000000,"createdAt":"2026-12-07T02:00:00.000Z"}}
+```
+
+公开接口只回传 `id` 与 `createdAt`，不含姓名、学号、电脑型号、手机号、QQ 号等服务端记录内容。字段校验规则与 `src/utils/formValidation.mjs` 的 `validateRepairForm` 一致，失败返回 400 与中文提示。
+
+| HTTP | `code` | `msg` | 场景 |
+|---|---|---|---|
+| 400 | 无 | 字段对应的中文提示 | 字段校验失败 |
+| 400 | `captcha_required` | 请在填写验证码后重新提交 | 同学号 10 分钟内重复提交且未带验证码 |
+| 400 | `captcha_invalid` | 验证码不正确，请重新填写 | 签名、`exp` 或答案任一不通过 |
+| 413 | 无 | 请求体过大 | 请求体超过 8 KiB |
+| 415 | 无 | 请求格式错误 | `new` / `update` 的 `Content-Type` 不是 `application/json` |
+| 429 | `too_many_requests` | 提交太频繁了，请稍后再试 | 同一 `ipHash` 10 分钟内提交已达 15 次；取不到 IP 时共享 `unknown` 桶达 30 次 |
+| 500 | 无 | 服务暂时不可用 | KV 读取失败或 `repair:orders` / `repair:rate` 值形状损坏 |
+| 503 | 无 | 验证码服务未配置，请联系管理员 | 需要验证码但 `OAUTH_STATE_SECRET` 缺失 |
+| 401 | 无 | `unauthorized` | `list`、`update`、`detail` 未通过管理鉴权 |
+| 400 | 无 | `status 取值不合法`、`id 参数不合法`、`缺少 id 参数`、`处理备注不能超过500个字符` | 管理接口参数错误 |
+| 404 | 无 | `未找到该报修单`、`接口不存在` | `id` 不存在或 `[action]` 未匹配 |
+
+`GET /api/repair/list` 的 `status` 缺省 `all`，也接受 `pending`、`processing`、`done`；`keyword` 对 `name`、`studentNumber`、`description` 做忽略大小写的包含匹配；`limit` 缺省 50、最大 200，`offset` 缺省 0；非数字或负数回落到缺省值（`limit` 为 0 也回落 50），小数向下取整。列表按 `createdAt` 倒序（同时间按 `id` 倒序），`total` 为过滤后、应用分页前的条数，响应中的 `limit`、`offset` 为服务端实际生效的值：
+
+```json
+{"ret":0,"data":{"orders":[{"id":1767000000000,"name":"张三","studentNumber":"12345678","computer":"ThinkPad X1","description":"无法开机","mobilephone":"13800138000","qqNumber":"","status":"pending","staffNote":"","createdAt":"2026-12-07T02:00:00.000Z","updatedAt":"2026-12-07T02:00:00.000Z","handledAt":null}],"total":1,"limit":50,"offset":0}}
+```
+
+`POST /api/repair/update` 的 `id` 必须是数字或纯数字字符串，其它值（例如 `"undefined"`）返回 400 和 `id 参数不合法`，不参与记录匹配；`status` 只能是三态之一，`staffNote` 最多 500 字符；`status` 变为 `done` 时写入 `handledAt`（重复置为 `done` 不刷新首次时间），回退为其它状态时置 `null`；省略 `staffNote` 时保留原值。成功返回 `{"ret":0,"data":{…完整记录…}}`，同样不含 `ipHash`。`DELETE /api/repair/detail` 的 `id` 同样要求数字或纯数字字符串，缺少时返回 `缺少 id 参数`，格式非法返回 `id 参数不合法`；删除成功返回 `{"ret":0,"msg":"deleted"}`。
+
+存储复用已绑定到全局变量 `activities_kv` 的 KV 命名空间，不需要新增绑定：
+
+- `repair:orders`：JSON 数组，新单在前，最多保留 2000 条，超出丢弃最旧记录并输出丢弃条数的告警日志（不含记录内容）。
+- `repair:rate`：JSON 对象 `{ [ipHash]: [时间戳, ...] }`，每次写入前清理 1 小时前的条目，用于 IP 频控。
+- `ipHash` 由客户端 IP 计算：依次取 `eo-connecting-ip`、`x-real-ip`、`x-forwarded-for` 的最后一段非空值（代理会把自己追加到 XFF 末尾，第一段可被客户端伪造），得到 32 位 SHA-256 十六进制前缀，只用于服务端频控，不出现在任何响应里。三者都缺失时按共享固定桶 `unknown` 计数，阈值放宽到 30 次，不再跳过频控。
+- 键不存在按空数据处理；键存在但形状不对（`repair:orders` 不是数组、`repair:rate` 不是对象）视为数据损坏，直接返回 500 `服务暂时不可用`，日志只记录简短原因，不记录请求体与个人信息。
+- KV 为最终一致（约 60 秒同步），两个键都是整键读改写、不是事务：并发提交或后台同时处理时，后写入的一方会覆盖前一次结果，不提供强一致保证。
+
+`/api/repair/*` 的 CORS 与活动接口一致：仅在 `Origin` 匹配 `SITE_URL` 时回显来源，允许 `Content-Type, Authorization`，`OPTIONS` 返回 204。所有响应设置 `Cache-Control: no-store`。
 
 ## 图片与存储管理
 
