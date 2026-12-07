@@ -92,7 +92,7 @@
   height: 96px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid var(--accent-soft, rgba(52, 152, 219, 0.15));
+  border: 3px solid var(--accent-soft, rgba(11, 116, 112, 0.15));
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
 }
 
@@ -110,9 +110,9 @@
 }
 
 .badge-member {
-  background: var(--accent-soft, rgba(52, 152, 219, 0.1));
-  border: 1px solid rgba(52, 152, 219, 0.3);
-  color: var(--accent-dark, #2980b9);
+  background: var(--accent-soft, rgba(11, 116, 112, 0.1));
+  border: 1px solid rgba(11, 116, 112, 0.3);
+  color: var(--accent-dark);
 }
 
 .badge-admin {
@@ -150,7 +150,7 @@
 
 .field-label i {
   margin-right: 0.3rem;
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
 }
 
 .field-value {

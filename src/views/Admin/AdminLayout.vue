@@ -1,30 +1,6 @@
 <template>
   <div class="admin-container">
-    <div class="cic-hero">
-      <vue-particles
-        color="#7fafec"
-        :particleOpacity="0.7"
-        :particlesNumber="80"
-        shapeType="circle"
-        :particleSize="6"
-        linesColor="#7fafec"
-        :linesWidth="3"
-        :lineLinked="true"
-        :lineOpacity="0.4"
-        :linesDistance="150"
-        :moveSpeed="3"
-        :hoverEffect="false"
-        hoverMode="grab"
-        :clickEffect="false"
-        clickMode="push"
-        class="cic-hero-particles"
-      ></vue-particles>
-      <div class="cic-hero-overlay">
-        <span class="cic-hero-tag">CIC · ADMIN</span>
-        <h1>内容管理</h1>
-        <p>活动 · 快讯 · 报修 · 封面与正文统一维护</p>
-      </div>
-    </div>
+    <PageHero tag="CIC · ADMIN" title="内容管理" subtitle="活动 · 快讯 · 报修 · 封面与正文统一维护" />
 
     <div class="container admin-body">
       <!-- 登录态检查中 -->
@@ -116,7 +92,7 @@ export default {
    会被染成与按钮背景同色（--accent）而不可见 */
 .gate > i {
   font-size: 2.2rem;
-  color: var(--accent, #3498db);
+  color: var(--accent);
   margin-bottom: 1rem;
 }
 
@@ -170,7 +146,7 @@ export default {
 }
 
 .admin-tab:hover {
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
   text-decoration: none;
 }
 
@@ -178,7 +154,7 @@ export default {
    所以 router-link 的激活类名是 .active，不是默认的 .router-link-active */
 .admin-tab.active {
   background: #fff;
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
 }
 

@@ -1,30 +1,6 @@
 <template>
   <div class="tools">
-    <div class="cic-hero">
-      <vue-particles
-        color="#7fafec"
-        :particleOpacity="0.7"
-        :particlesNumber="80"
-        shapeType="circle"
-        :particleSize="6"
-        linesColor="#7fafec"
-        :linesWidth="3"
-        :lineLinked="true"
-        :lineOpacity="0.4"
-        :linesDistance="150"
-        :moveSpeed="3"
-        :hoverEffect="false"
-        hoverMode="grab"
-        :clickEffect="false"
-        clickMode="push"
-        class="cic-hero-particles"
-      ></vue-particles>
-      <div class="cic-hero-overlay">
-        <span class="cic-hero-tag">CIC · SERVICE</span>
-        <h1>工具箱</h1>
-        <p>校内常用工具与服务入口，一个页面全部直达</p>
-      </div>
-    </div>
+    <PageHero tag="CIC · SERVICE" title="工具箱" subtitle="校内常用工具与服务入口，一个页面全部直达" />
 
     <div class="container tools-body">
       <div class="row">
@@ -226,7 +202,7 @@ export default {
 .tool-card:hover {
   transform: translateY(-4px);
   box-shadow: var(--shadow);
-  border-color: rgba(52, 152, 219, 0.45);
+  border-color: rgba(11, 116, 112, 0.45);
   color: var(--ink);
   text-decoration: none;
 }
@@ -276,8 +252,8 @@ export default {
 }
 
 .tool-badge-login {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: #d3ece8;
+  color: var(--brand-dark);
 }
 
 .tool-desc {
@@ -328,7 +304,7 @@ export default {
 
 .side-tool-btn:hover {
   transform: translateY(-2px);
-  border-color: rgba(52, 152, 219, 0.5);
+  border-color: rgba(11, 116, 112, 0.5);
   box-shadow: var(--shadow);
   color: var(--accent-dark);
   text-decoration: none;

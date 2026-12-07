@@ -107,7 +107,7 @@
         其他登录方式：
         <button class="btn btn-link p-0" style="vertical-align: inherit;" @click="qqLogin">
           <!-- <i class="fa fa-qq"></i> -->
-          <img src="../../assets/img/User/qq_login.png" alt />
+          <img src="../../assets/img/User/qq_login.png" alt="QQ 登录" />
         </button>
       </div>
       <div class="col-md-4 text-right">

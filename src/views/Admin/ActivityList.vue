@@ -314,7 +314,7 @@ export default {
 }
 
 .item-title:hover {
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
   text-decoration: none;
 }
 
@@ -351,8 +351,8 @@ export default {
 }
 
 .tag-link {
-  background: rgba(52, 152, 219, 0.1);
-  color: var(--accent-dark, #2980b9);
+  background: rgba(11, 116, 112, 0.1);
+  color: var(--accent-dark);
 }
 
 .empty {

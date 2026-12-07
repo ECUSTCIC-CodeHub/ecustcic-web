@@ -1,30 +1,6 @@
 <template>
   <div class="activities-page">
-    <div class="cic-hero">
-      <vue-particles
-        color="#7fafec"
-        :particleOpacity="0.7"
-        :particlesNumber="80"
-        shapeType="circle"
-        :particleSize="6"
-        linesColor="#7fafec"
-        :linesWidth="3"
-        :lineLinked="true"
-        :lineOpacity="0.4"
-        :linesDistance="150"
-        :moveSpeed="3"
-        :hoverEffect="false"
-        hoverMode="grab"
-        :clickEffect="false"
-        clickMode="push"
-        class="cic-hero-particles"
-      ></vue-particles>
-      <div class="cic-hero-overlay">
-        <span class="cic-hero-tag">CIC · ACTIVITIES</span>
-        <h1>活动回顾</h1>
-        <p>社团活动与对外分享页面</p>
-      </div>
-    </div>
+    <PageHero tag="CIC · ACTIVITIES" title="活动回顾" subtitle="社团活动与对外分享页面" />
 
     <div class="container page-body">
       <div class="page-toolbar">
@@ -222,13 +198,13 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #eaf4fe 0%, #dbeafe 55%, #cfe6fc 100%);
+  background: linear-gradient(135deg, #e6f4f2 0%, #d3ece8 55%, #bfe5e0 100%);
 }
 
 .cover-initial {
   font-size: 2.4rem;
   font-weight: 700;
-  color: #5b9bd5;
+  color: var(--accent-dark);
   opacity: 0.75;
 }
 
@@ -240,7 +216,7 @@ export default {
   height: 26px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.9);
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
   display: flex;
   align-items: center;
   justify-content: center;

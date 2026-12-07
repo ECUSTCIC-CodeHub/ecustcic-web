@@ -1,30 +1,6 @@
 <template>
   <div class="news-page">
-    <div class="cic-hero">
-      <vue-particles
-        color="#7fafec"
-        :particleOpacity="0.7"
-        :particlesNumber="80"
-        shapeType="circle"
-        :particleSize="6"
-        linesColor="#7fafec"
-        :linesWidth="3"
-        :lineLinked="true"
-        :lineOpacity="0.4"
-        :linesDistance="150"
-        :moveSpeed="3"
-        :hoverEffect="false"
-        hoverMode="grab"
-        :clickEffect="false"
-        clickMode="push"
-        class="cic-hero-particles"
-      ></vue-particles>
-      <div class="cic-hero-overlay">
-        <span class="cic-hero-tag">CIC · NEWS</span>
-        <h1>快讯</h1>
-        <p>社团通知与近期动态</p>
-      </div>
-    </div>
+    <PageHero tag="CIC · NEWS" title="快讯" subtitle="社团通知与近期动态" />
 
     <div class="container page-body">
       <div v-if="loading" class="text-center py-5">
@@ -265,7 +241,7 @@ export default {
 }
 
 .news-row:hover {
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
   text-decoration: none;
 }
 
@@ -301,7 +277,7 @@ export default {
 
 /* AI 站公告的来源前缀 */
 .news-prefix {
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
   font-weight: 700;
 }
 
@@ -362,7 +338,7 @@ export default {
 
 /* 正文里的链接可点击，长链接允许换行 */
 .news-content :deep(.v-show-content a){
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
   text-decoration: underline;
   word-break: break-all;
 }

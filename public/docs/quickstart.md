@@ -13,8 +13,8 @@
 
 ### 使用方法
 
-1. 在 `public/docs` 目录下创建 Markdown 文件
-2. 在 `src/data/menu.js` 的 `menuItems` 数组中添加对应的菜单项
+1. 在 `docs` 目录下创建 Markdown 文件
+2. 在 `docs/.vitepress/config.mjs` 的 `sidebar` 配置中添加对应的文档链接
 3. 点击左侧菜单即可查看对应文档 
 
 ### 项目地址
@@ -35,7 +35,7 @@
 
 ### 文档菜单
 ```
-/src/data/menu.js
+/docs/.vitepress/config.mjs
 ```
 
 ## 快速开始

@@ -24,7 +24,8 @@
           <div class="container">
             <div class="row align-items-center">
               <div class="text-center mr-auto ml-auto">
-                <img src="@/assets/logo-cn.png" class="py-4 wow fadeIn" alt width="90%" />
+                <h1 class="sr-only">关于我们</h1>
+                <img src="@/assets/logo-cn.png" class="py-4 wow fadeIn" alt="华东理工大学计算机信息交流协会标志" width="90%" />
                 <div>
                   <button
                     class="btn btn-outline-primary"
@@ -57,9 +58,9 @@
                 >继续</button>
                 <img
                   class="content-photo wow fadeInUp"
-                  src="../assets/img/About/history.png"
+                  src="../assets/img/About/history.webp"
                   width="62%"
-                  alt
+                  alt="社团发展历程"
                 />
               </div>
               <div class="col-md-5">
@@ -726,11 +727,11 @@ import Fullpage from "fullpage.js";
 import "fullpage.js/dist/fullpage.css";
 import { observeReveal } from "@/utils/scrollReveal";
 
-import history from "../assets/img/About/history.png";
-import tech from "../assets/img/About/tech.jpg";
-import service from "../assets/img/About/service.jpg";
-import eSports from "../assets/img/About/e-sports.jpg";
-import publicity from "../assets/img/About/publicity.jpg";
+import history from "../assets/img/About/history.webp";
+import tech from "../assets/img/About/tech.webp";
+import service from "../assets/img/About/service.webp";
+import eSports from "../assets/img/About/e-sports.webp";
+import publicity from "../assets/img/About/publicity.webp";
 
 export default {
   name: "About",

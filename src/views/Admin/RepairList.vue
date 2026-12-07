@@ -911,12 +911,12 @@ export default {
 }
 
 .status-chip:hover:not(:disabled) {
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
 }
 
 .status-chip.active {
   background: #fff;
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
 }
 
@@ -1122,7 +1122,7 @@ export default {
   background: transparent;
   padding: 0;
   font-size: 0.78rem;
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
 }
 
 .link-btn:hover:not(:disabled) {
@@ -1162,8 +1162,8 @@ export default {
 }
 
 .tag-processing {
-  background: rgba(52, 152, 219, 0.12);
-  color: var(--accent-dark, #2980b9);
+  background: rgba(11, 116, 112, 0.12);
+  color: var(--accent-dark);
 }
 
 .tag-done {

@@ -6,7 +6,7 @@
     >
       <div class="container">
         <a class="navbar-brand" href="/">
-          <img src="./assets/logo-cic.png" alt height="35" />
+          <img src="./assets/logo-cic.png" alt="华东理工大学计算机信息交流协会" height="35" />
           <!-- <img src="./assets/logo-cn.png" alt class="logo-scroll" height="35" /> -->
           <!-- <img src="./assets/logo-cic.png" alt class="logo-trans" height="35" /> -->
         </a>
@@ -112,57 +112,6 @@
               </template>
             </ul>
           </div>
-
-          <div class="my-2 my-lg-0 legacy-user" style="display: none">
-            <ul class="navbar-nav mr-auto">
-              <!-- <template v-if="token">
-                <li class="nav-item dropdown" id="dropmenu">
-                  <a
-                    role="button"
-                    id="navbarDropdown"
-                    class="nav-link dropdown-toggle"
-                    href="javascript:void(0);"
-                    data-toggle="dropdown"
-                    aria-haspopup="true"
-                    aria-expanded="false"
-                    data-dropdown-hover
-                  >
-                    <img :src="head" />
-                    {{ name }}
-                  </a>
-                  <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdown">
-                    <a class="dropdown-item" href="/user/password">
-                      <i class="fa fa-key fa-fw mr-2"></i>修改密码
-                    </a>
-                    <a class="dropdown-item" href="/user/info">
-                      <i class="fa fa-info-circle fa-fw mr-2"></i>个人信息
-                    </a>
-                    <template v-if="admin">
-                      <a class="dropdown-item" href="/admin" target="_blank">
-                        <i class="fa fa-gear fa-fw mr-2"></i>后台管理
-                      </a>
-                    </template>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" @click="logout" href="javascript:void(0);">
-                      <i class="fa fa-sign-out fa-fw mr-2" aria-hidden="true"></i>退出登录
-                    </a>
-                  </div>
-                </li>
-              </template> -->
-              <!-- <template v-else>
-                <li class="nav-item">
-                  <router-link class="user-link" to="/user/login">
-                    <i class="fa fa-sign-in fa-fw" aria-hidden="true"></i>登录
-                  </router-link>
-                </li>
-                <li class="nav-item">
-                  <router-link class="user-link" to="/user/register">
-                    <i class="fa fa-edit fa-fw" aria-hidden="true"></i>注册
-                  </router-link>
-                </li>
-              </template> -->
-            </ul>
-          </div>
         </div>
       </div>
     </nav>
@@ -233,9 +182,6 @@
               </a>
             </li>
           </ul>
-          <div class="footer-ip-row">
-            <span id="ipv4"></span><span id="ipv6"></span>
-          </div>
         </div>
       </div>
     </footer>
@@ -291,7 +237,7 @@ body,
 }
 
 .footer-link:hover {
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
 }
 
 .footer-social {
@@ -309,7 +255,7 @@ body,
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: rgba(52, 152, 219, 0.1);
+  background: rgba(11, 116, 112, 0.1);
   color: var(--ink-soft, #4b5563);
   text-decoration: none;
   transition: all 0.25s ease;
@@ -317,7 +263,7 @@ body,
 }
 
 .footer-social a:hover {
-  background: rgba(52, 152, 219, 0.2);
+  background: rgba(11, 116, 112, 0.2);
   color: #fff;
   transform: translateY(-2px);
 }
@@ -334,7 +280,7 @@ body,
   color: var(--ink-muted, #6b7280);
 }
 
-/* 备案号行与 IP 显示行（IP 由外部脚本 nav.js 填充），同一行、样式与页脚辅助文字一致 */
+/* 备案号行：样式与页脚辅助文字一致 */
 .footer-beian {
   font-size: 0.8rem;
   color: var(--ink-muted, #6b7280);
@@ -342,17 +288,7 @@ body,
 }
 
 .footer-beian:hover {
-  color: var(--accent-dark, #2980b9);
-}
-
-.footer-ip-row {
-  margin-top: 0.15rem;
-  font-size: 0.8rem;
-  color: var(--ink-muted, #6b7280);
-}
-
-.footer-ip-row span {
-  display: inline;
+  color: var(--accent-dark);
 }
 
 .navbar .container,
@@ -391,8 +327,8 @@ body,
 .navbar-light.navbar .navbar-nav .nav-link:focus,
 .navbar-light.navbar .navbar-nav .nav-link:active,
 .navbar-light.navbar .navbar-nav .nav-link.active {
-  color: #1ecfca;
-  border-top-color: #1ecfca;
+  color: var(--brand);
+  border-top-color: var(--brand);
 }
 
 .navbar .navbar-nav .dropdown-menu {
@@ -402,7 +338,7 @@ body,
 }
 
 /* .navbar .navbar-nav .user-link {
-  color: #1ecfca;
+  color: var(--brand);
 } */
 
 /* ---------- OAuth 用户菜单 ---------- */
@@ -483,8 +419,8 @@ body,
 }
 
 .user-menu .dropdown-item:hover {
-  background: var(--accent-soft, rgba(52, 152, 219, 0.08));
-  color: var(--accent-dark, #2980b9);
+  background: var(--accent-soft, rgba(11, 116, 112, 0.08));
+  color: var(--accent-dark);
 }
 
 @media (min-width: 992px) {
@@ -530,7 +466,7 @@ body,
   .navbar.navbar-sticky.navbar-transparent-light.bg-white
     .navbar-nav
     .nav-link:focus {
-    color: #1ecfca;
+    color: var(--brand);
   }
   .navbar-expand-lg.navbar {
     padding-top: 0;
@@ -599,7 +535,7 @@ body,
   .navbar.navbar-transparent-light.bg-white.navbar-sticky.fixed-top
     .navbar-nav
     .nav-link:focus {
-    color: #1ecfca;
+    color: var(--brand);
   }
 
   #navbarDropdown {

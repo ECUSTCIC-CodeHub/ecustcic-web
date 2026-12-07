@@ -1,31 +1,6 @@
 <template>
   <div class="publicity-container">
-    <!-- 顶部区域：hero banner -->
-    <div class="cic-hero">
-      <vue-particles
-        color="#7fafec"
-        :particleOpacity="0.7"
-        :particlesNumber="80"
-        shapeType="circle"
-        :particleSize="6"
-        linesColor="#7fafec"
-        :linesWidth="3"
-        :lineLinked="true"
-        :lineOpacity="0.4"
-        :linesDistance="150"
-        :moveSpeed="3"
-        :hoverEffect="false"
-        hoverMode="grab"
-        :clickEffect="false"
-        clickMode="push"
-        class="cic-hero-particles"
-      ></vue-particles>
-      <div class="cic-hero-overlay">
-        <span class="cic-hero-tag">CIC · PUBLICITY</span>
-        <h1>组宣部</h1>
-        <p>社团运营以及宣传的大脑</p>
-      </div>
-    </div>
+    <PageHero tag="CIC · PUBLICITY" title="组宣部" subtitle="社团运营以及宣传的大脑" />
 
     <div class="container">
       <div class="row">
@@ -205,8 +180,6 @@ export default {
   color: #333;
 }
 
-/* 顶部区域（使用全站统一 cic-hero 样式） */
-
 /* 各部分标题样式 */
 .section-title {
   font-weight: 700;
@@ -288,7 +261,7 @@ export default {
 
 /* AI 站公告的来源前缀 */
 .news-prefix {
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
   font-weight: 700;
 }
 
@@ -351,13 +324,13 @@ export default {
 
 .more-link {
   font-size: 0.85rem;
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .more-link:hover {
-  color: var(--accent, #3498db);
+  color: var(--accent);
   text-decoration: none;
 }
 
@@ -420,13 +393,13 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #eaf4fe 0%, #dbeafe 55%, #cfe6fc 100%);
+  background: linear-gradient(135deg, #e6f4f2 0%, #d3ece8 55%, #bfe5e0 100%);
 }
 
 .activity-image-empty span {
   font-size: 2.6rem;
   font-weight: 700;
-  color: #5b9bd5;
+  color: var(--accent-dark);
   opacity: 0.75;
 }
 
@@ -472,7 +445,7 @@ export default {
 }
 
 .btn-join {
-  background: linear-gradient(135deg, var(--accent) 0%, #21618c 100%);
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
   border: none;
   padding: 12px 30px;
   font-weight: 600;
@@ -482,7 +455,7 @@ export default {
 
 .btn-join:hover {
   transform: translateY(-3px);
-  box-shadow: 0 5px 15px rgba(52, 152, 219, 0.35);
+  box-shadow: 0 5px 15px rgba(11, 116, 112, 0.35);
 }
 
 /* 响应式调整 */
