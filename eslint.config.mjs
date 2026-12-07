@@ -15,5 +15,11 @@ export default [
     }
   },
   { files: ['scripts/**/*.js'], languageOptions: { sourceType: 'commonjs', globals: globals.node } },
-  { files: ['*.mjs'], languageOptions: { globals: globals.node } }
+  { files: ['*.mjs'], languageOptions: { globals: globals.node } },
+  { files: ['tests/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
+  {
+    files: ['edge-functions/**/*.js'],
+    languageOptions: { globals: { ...globals.browser, activities_kv: 'readonly' } },
+    rules: { 'no-unused-vars': ['error', { caughtErrors: 'none' }] }
+  }
 ]

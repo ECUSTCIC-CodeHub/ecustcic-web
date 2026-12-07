@@ -6,7 +6,7 @@
     "serve": "vite --host 127.0.0.1",
     "build": "vite build && npm run docs:build && node scripts/copy-edge-functions.js",
     "build:edge": "vite build && npm run docs:build",
-    "lint": "eslint src scripts vite.config.mjs eslint.config.mjs",
+    "lint": "eslint src scripts tests edge-functions vite.config.mjs eslint.config.mjs",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs && node scripts/docs-postbuild.js && node scripts/gen-sitemap.js",
     "preview": "vite preview --host 127.0.0.1",
