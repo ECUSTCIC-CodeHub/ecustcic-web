@@ -82,9 +82,11 @@ async function waitFor(predicate, timeoutMs = 2000) {
   }
 }
 
-function makeContext(path, { method = "GET", headers = {}, body, env } = {}) {
+function makeContext(path, { method = "GET", headers = {}, body, env, eo } = {}) {
+  const request = new Request(`${SITE_URL}${path}`, { method, headers, body });
+  if (eo) request.eo = eo;
   return {
-    request: new Request(`${SITE_URL}${path}`, { method, headers, body }),
+    request,
     env: { ...baseEnv, ...env }
   };
 }
@@ -109,14 +111,14 @@ function makeForm(overrides = {}) {
 }
 
 // 默认用 eo-connecting-ip 指定来源；ip: null 时完全不发送 IP 头，走 unknown 共享桶
-function newRequest(formOverrides = {}, { ip = "10.0.0.1", headers = {}, contentType } = {}) {
+function newRequest(formOverrides = {}, { ip = "10.0.0.1", headers = {}, contentType, eo } = {}) {
   const merged = { ...(headers || {}) };
   if (contentType !== "") merged["Content-Type"] = contentType || "application/json";
-  if (ip) merged["eo-connecting-ip"] = ip;
   return makeContext("/api/repair/new", {
     method: "POST",
     headers: merged,
-    body: JSON.stringify(makeForm(formOverrides))
+    body: JSON.stringify(makeForm(formOverrides)),
+    eo: eo || (ip ? { clientIp: ip } : undefined)
   });
 }
 
@@ -563,38 +565,40 @@ test("取不到 IP 时回落到 unknown 共享桶，第 31 次返回 429", async
   assert.deepEqual(Object.keys(kv.read("repair:rate")), ["unknown"]);
 });
 
-test("IP 依次取 eo-connecting-ip、x-real-ip、x-forwarded-for 最后一段", async () => {
-  const eo = await submitNew({}, { ip: "203.0.113.1", headers: { "x-real-ip": "203.0.113.2" } });
-  assert.equal(eo.status, 200);
-  assert.equal(readAllOrders()[0].ipHash, expectedHash("203.0.113.1"));
-
-  kv.data.clear();
-  const realIp = await submitNew({}, {
+test("只信任平台字段 request.eo.clientIp，伪造请求头不生效", async () => {
+  const response = await submitNew({ studentNumber: "12345678" }, {
     ip: null,
-    headers: { "x-real-ip": "203.0.113.3", "x-forwarded-for": "203.0.113.4" }
+    headers: {
+      "eo-connecting-ip": "1.1.1.1",
+      "x-real-ip": "2.2.2.2",
+      "x-forwarded-for": "3.3.3.3, 4.4.4.4"
+    }
   });
-  assert.equal(realIp.status, 200);
-  assert.equal(readAllOrders()[0].ipHash, expectedHash("203.0.113.3"));
-
-  kv.data.clear();
-  // XFF 第一段可被客户端伪造，只认最后一段
-  const forwarded = await submitNew({}, {
-    ip: null,
-    headers: { "x-forwarded-for": "1.1.1.1, 203.0.113.5, 203.0.113.6" }
-  });
-  assert.equal(forwarded.status, 200);
-  assert.equal(readAllOrders()[0].ipHash, expectedHash("203.0.113.6"));
-
-  kv.data.clear();
-  const spoofed = await submitNew({}, {
-    ip: null,
-    headers: { "x-forwarded-for": "6.6.6.6, 203.0.113.6" }
-  });
-  assert.equal(spoofed.status, 200);
-  assert.equal(readAllOrders()[0].ipHash, expectedHash("203.0.113.6"));
+  assert.equal(response.status, 200);
+  const id = (await response.json()).data.id;
+  assert.equal(kv.read(`repair:${id}`).ipHash, "unknown");
+  assert.deepEqual(Object.keys(kv.read("repair:rate")), ["unknown"]);
 });
 
 // ── 鉴权 ──
+
+test("优先使用平台字段 request.eo.clientIp，忽略可伪造的请求头", async () => {
+  const first = await submitNew({ studentNumber: "12345678" }, {
+    eo: { clientIp: "203.0.113.77" },
+    headers: { "eo-connecting-ip": "1.1.1.1", "x-forwarded-for": "2.2.2.2, 3.3.3.3" }
+  });
+  assert.equal(first.status, 200);
+  const id = (await first.json()).data.id;
+  assert.equal(kv.read(`repair:${id}`).ipHash, expectedHash("203.0.113.77"));
+
+  const second = await submitNew({ studentNumber: "23456789" }, {
+    eo: { clientIp: "203.0.113.77" }
+  });
+  assert.equal(second.status, 400);
+  const body = await second.json();
+  assert.equal(body.code, "captcha_required");
+  assert.equal(body.msg, "该网络刚刚提交过报修，请填写验证码后继续");
+});
 
 test("管理接口无令牌或错令牌返回 401，MACHINE_TOKEN 放行", async () => {
   const anonymous = await repairApi.onRequestGet(makeContext("/api/repair/list"));

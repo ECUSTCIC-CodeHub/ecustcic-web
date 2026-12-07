@@ -49,7 +49,7 @@ OAuth 回调使用服务端 `${SITE_URL}/api/auth/callback`，不因 Vite 代理
 | `BS_OAUTH_SCOPE` | 默认 `User.Read`；显式空字符串时发送空的 `scope=` |
 | `MACHINE_TOKEN` | 可选机器凭据，用于脚本访问管理接口；不由 `/api/auth/token` 下发给浏览器 |
 | `MAKERS_MODELS_KEY` | AI 检测必需的服务端上游密钥；缺失时检测接口返回 500 |
-| `activities_kv` | 平台 KV 命名空间绑定的全局变量：`activities:index`、`activity:<id>`、`repair:index`、`repair:<id>`、`repair:rate`，以及迁移用的短期键 `activities:migrating`、`activities:migrateFailed`、`repair:migrating`、`repair:migrateFailed`；旧键 `activities:list`、`repair:orders` 仅用于迁移；不是前端环境变量 |
+| `activities_kv` | 平台 KV 命名空间绑定的全局变量：`activities:index`、`activity:<id>`、`repair:index`、`repair:<id>`、`repair:rate`，以及迁移用的短期键 `activities:migrating`、`activities:migrateFailed`、`repair:migrating`、`repair:migrateFailed`；旧键 `activities:list`、`repair:orders` 仅用于迁移；不是前端环境变量。客户端 IP 取 EdgeOne 的 `request.eo.clientIp` |
 
 Blob 函数使用名为 `activity-covers` 的 store，只处理 `covers/` 前缀。服务端变量配置在 EdgeOne 函数环境中，不要加 `VITE_` / `VUE_APP_` 前缀。历史 `ADMIN_TOKEN` 不属于当前管理认证接口。
 
@@ -215,7 +215,7 @@ DELETE 成功为 `{"ret":0,"msg":"deleted"}`。无授权访问隐藏列表或管
 - `repair:<id>`：单条完整记录（含 `computer`、联系方式、`staffNote`、`ipHash`）。列表只对当前页并行读取单条键（每批最多 25 个请求），单条键缺失时用索引字段兜底。
 - 旧版单键 `repair:orders`：迁移只在写入口或显式 `POST /api/repair/migrate` 时执行（写单条键 → 二次确认索引仍不存在再写索引 → 删旧键）；读接口不写 KV，索引缺失时用内存旧数组返回。迁移使用租约键 `repair:migrating`（60 秒过期）与失败冷却（30 秒），迁移进行中或冷却期内的写入返回 503 `数据正在迁移，请稍后再试`；迁移失败返回 500。索引已存在时 `migrate` 返回 `skipped` 并清理残留旧键。
 - `repair:rate`：JSON 对象 `{ [ipHash]: [时间戳, ...] }`，每次写入前清理 1 小时前的条目，用于 IP 频控。
-- `ipHash` 由客户端 IP 计算：依次取 `eo-connecting-ip`、`x-real-ip`、`x-forwarded-for` 的最后一段非空值（代理会把自己追加到 XFF 末尾，第一段可被客户端伪造），得到 32 位 SHA-256 十六进制前缀，只用于服务端频控，不出现在任何响应里。三者都缺失时按共享固定桶 `unknown` 计数，阈值放宽到 30 次，不再跳过频控。
+- `ipHash` 由客户端 IP 计算：只取 EdgeOne 平台字段 `request.eo.clientIp`（平台注入，客户端无法伪造），不再读请求头；得到 32 位 SHA-256 十六进制前缀，只用于服务端频控，不出现在任何响应里。平台未提供该字段时按共享固定桶 `unknown` 计数，阈值放宽到 30 次，且不启用 IP 冷却（避免把所有用户当成同一个 IP）。
 - IP 冷却：非白名单 IP 10 分钟内已有成功提交时，再次提交需要验证码（`captcha_required`，消息为「该网络刚刚提交过报修，请填写验证码后继续」）；同一学工号冷却优先，命中时消息为「该学工号刚刚提交过报修，无需重复提交」。`unknown` 兜底桶不启用 IP 冷却，避免平台 IP 头缺失时把所有用户当成同一个 IP。
 - IP 白名单（代码常量 `TRUSTED_CIDRS`，修改需改代码重新部署）：`210.51.42.0/24`、`210.13.73.32/28`、`58.246.50.1/25`、`202.120.96.0/20`、`59.78.88.0/21`、`59.78.96.0/20`、`175.185.0.0/20`、`49.52.32.0/20`、`219.220.218.0/23`、`219.220.220.0/22`、`180.169.49.128/25`、`116.247.126.120/29`、`116.236.209.128/26`、`116.236.209.192/26`、`116.228.3.0/28`、`116.228.241.0/24`、`101.230.76.128/25`、`114.94.170.64/26`、`2408:860c:0:9300::/56`、`2408:860c:91::/48`、`2408:860c:40::/48`、`2001:da8:8007::/48`、`240c:0704::/32`、`240e:0688:0044::/48`、`240e:0688:0043::/48`、`240e:0688:0048::/48`。命中后跳过 IP 频控与 IP 验证码（校园网共享 NAT，不能按单 IP 计），但仍受学工号冷却、字段校验与蜜罐约束。IPv4 网段按前缀归一化（如 `58.246.50.1/25` 等价于 `58.246.50.0/25`），支持压缩写法的 IPv6、zone id 与 IPv4-mapped IPv6。
 - 键不存在按空数据处理；键存在但形状不对（`repair:orders` 不是数组、`repair:rate` 不是对象）视为数据损坏，直接返回 500 `服务暂时不可用`，日志只记录简短原因，不记录请求体与个人信息。

@@ -83,8 +83,8 @@
 // 白名单（TRUSTED_CIDRS）跳过 IP 频控与 IP 验证码，但不能绕过学工号冷却、
 // 字段校验与蜜罐。取不到客户端 IP 时回落到共享桶 unknown，阈值放宽到 30 次，
 // 且不启用 IP 验证码（避免把所有用户当成同一个 IP）。website 蜜罐字段非空时
-// 返回成功形状（id 为空串）但不落库。ipHash 取 eo-connecting-ip、x-real-ip、
-// x-forwarded-for 最后一段中的第一个可用值，是客户端 IP 的 SHA-256 前 32 位，
+// 返回成功形状（id 为空串）但不落库。ipHash 只取 EdgeOne 平台字段 request.eo.clientIp，
+// 是客户端 IP 的 SHA-256 前 32 位，
 // 只用于服务端频控，绝不出现在任何响应里。
 //
 // 健壮性：POST /api/repair/new 与 /update 只接受 application/json（允许 charset），
@@ -117,9 +117,8 @@
 //   repair:<id> 各自独立不会互相覆盖，极端情况下可能留下索引写失败导致的孤儿单条键
 // - 报修与活动两个函数里的 isAdmin / corsHeaders / HMAC 工具同构，
 //   修改鉴权或 CORS 时必须同步（两套运行时，暂不抽公共模块）
-// - 客户端 IP 依次取 eo-connecting-ip、x-real-ip、x-forwarded-for 最后一段；
-//   三者都缺失时回落到共享频控桶。首次请求会打一条 info 日志记录实际命中的头名
-//   （不含 IP），上线后据此确认平台注入了哪个头
+// - 客户端 IP 只取 EdgeOne 注入的 request.eo.clientIp（客户端无法伪造），
+//   缺失时回落到共享频控桶 unknown，不读请求头
 // - 写入频率：首页每 5-10 分钟轮询一次足够，避免高频读（KV 无需担心，
 //   但 edge function 有 CPU 200ms 限制，本用例足够）
 // - 本地开发：edgeone pages link 绑定项目后，edgeone pages dev 即可本地测试

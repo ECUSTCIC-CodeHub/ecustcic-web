@@ -48,7 +48,7 @@
 //   }
 //   ipHash 只用于频控，绝不出现在任何响应里；日志里也不打印请求体与 PII。
 //
-// 客户端 IP：依次取 eo-connecting-ip、x-real-ip、x-forwarded-for 的最后一段
+// 客户端 IP：只取 EdgeOne 平台字段 request.eo.clientIp（客户端无法伪造）
 // （代理会把自己追加到末尾，第一段可被客户端伪造）。三者都缺失时不再跳过频控，
 // 而是回落到共享固定桶 'unknown'（阈值 UNKNOWN_IP_LIMIT）。
 
@@ -506,37 +506,11 @@ function sanitizeOrder(order) {
   };
 }
 
-// 取多个逗号分隔值里最后一段非空项：代理追加在末尾，第一段可被客户端伪造
-function lastSegment(value) {
-  const parts = String(value || '').split(',').map(part => part.trim()).filter(Boolean);
-  return parts.length ? parts[parts.length - 1] : '';
-}
-
-// 每个 isolate 只提示一次实际命中的 IP 头名（不含 IP），便于确认平台注入了哪个头
-let ipSourceLogged = false;
-
-function noteIpSource(name) {
-  if (ipSourceLogged) return;
-  ipSourceLogged = true;
-  console.info(`[repair] 客户端 IP 取自 ${name}`);
-}
-
-// 优先平台注入的 eo-connecting-ip，其次 x-real-ip，最后 x-forwarded-for 的最后一段
+// EdgeOne 注入的 request.eo.clientIp，客户端无法伪造；
+// 缺失时回落到共享兜底桶（不再读请求头，头不可信且平台不保证）
 function clientIp(request) {
-  for (const name of ['eo-connecting-ip', 'x-real-ip']) {
-    const value = lastSegment(request.headers.get(name));
-    if (value) {
-      noteIpSource(name);
-      return value;
-    }
-  }
-  const forwarded = lastSegment(request.headers.get('x-forwarded-for'));
-  if (forwarded) {
-    noteIpSource('x-forwarded-for');
-    return forwarded;
-  }
-  noteIpSource('共享兜底桶（缺少 IP 头）');
-  return null;
+  const eoIp = request.eo && request.eo.clientIp;
+  return eoIp ? (normalizeIp(eoIp) || null) : null;
 }
 
 // 去掉 IPv6 方括号、端口与 zone id，方便做网段匹配
