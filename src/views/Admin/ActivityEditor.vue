@@ -474,6 +474,11 @@ export default {
 </script>
 
 <style scoped>
+/* 后台通用布局是居中对齐，编辑器页需要左对齐 */
+.editor-page {
+  text-align: left;
+}
+
 .editor-head {
   display: flex;
   align-items: flex-end;
@@ -513,6 +518,10 @@ export default {
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 1.2rem;
   align-items: start;
+}
+
+.title-input {
+  text-align: left;
 }
 
 .editor-main {
