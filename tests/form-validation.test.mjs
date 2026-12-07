@@ -96,9 +96,36 @@ function submit({ form }, action) {
 }
 
 function createRepairForm() {
+  const modals = [];
+  function $(selector) {
+    return {
+      modal(action) {
+        modals.push({ id: selector, action });
+      },
+      attr() {
+        return this;
+      },
+      removeAttr() {
+        return this;
+      },
+      css() {
+        return this;
+      },
+      outerHeight() {
+        return 0;
+      },
+      innerHeight() {
+        return 0;
+      }
+    };
+  }
   const component = runInNewContext(`(${componentExpressions.get("Service/Repair.vue")})`, {
     ...validation,
-    ...repairApi
+    ...repairApi,
+    Modal: {},
+    AnimWords: {},
+    $,
+    window: { addEventListener() {}, removeEventListener() {} }
   });
   const form = reactive(component.data());
   for (const [name, method] of Object.entries(component.methods)) {
@@ -111,7 +138,7 @@ function createRepairForm() {
   form.$refs = {};
   form.$nextTick = callback => callback();
   form.pageActive = true;
-  return { form, unmount: () => component.beforeUnmount.call(form) };
+  return { form, modals, unmount: () => component.beforeUnmount.call(form) };
 }
 
 function useFetch(t, handler) {
@@ -342,14 +369,14 @@ const orderFields = {
 
 test("报修首次提交直接成功，请求体字段与代码一致且蜜罐字段为空", async t => {
   const requests = useFetch(t, () => ({ json: { ret: 0, data: { id: 1001 } } }));
-  const { form } = createRepairForm();
+  const { form, modals } = createRepairForm();
   Object.assign(form, repair);
   await form.submit();
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url, "/api/repair/new");
   assert.equal(requests[0].options.method, "POST");
   assert.deepEqual(requests[0].body, orderFields);
-  assert.deepEqual({ ...form.success }, { id: 1001 });
+  assert.deepEqual(modals, [{ id: "#SuccessModal", action: "show" }]);
   assert.equal(form.submitting, false);
   assert.equal(form.name, "");
   assert.equal(form.captcha, null);
@@ -360,14 +387,12 @@ test("报修二次提交返回 captcha_required 时显示验证码面板，不�
   const requests = useFetch(t, request => request.url === "/api/repair/challenge"
     ? { json: { ret: 0, data: { token: "token-1", question: "7 + 6 = ?", expiresIn: 300 } } }
     : { status: 400, json: { ret: 1, code: "captcha_required", msg: "请在填写验证码后重新提交" } });
-  const { form } = createRepairForm();
+  const { form, modals } = createRepairForm();
   Object.assign(form, repair);
   await form.submit();
   assert.deepEqual(requests.map(request => request.url), ["/api/repair/new", "/api/repair/challenge"]);
   assert.deepEqual({ ...form.captcha }, { token: "token-1", question: "7 + 6 = ?" });
-  assert.equal(form.success, null);
-  assert.equal(form.formError, "");
-  assert.equal(form.captchaError, "");
+  assert.deepEqual(modals, []);
   assert.equal(form.submitting, false);
 });
 
@@ -382,14 +407,14 @@ test("报修答对验证码后带 token 与答案重新提交成功", async t =>
       ? { status: 400, json: { ret: 1, code: "captcha_required", msg: "请在填写验证码后重新提交" } }
       : { json: { ret: 0, data: { id: 1002 } } };
   });
-  const { form } = createRepairForm();
+  const { form, modals } = createRepairForm();
   Object.assign(form, repair);
   await form.submit();
   form.captchaAnswer = "13";
   await form.submit();
   assert.equal(requests.filter(request => request.url === "/api/repair/new").length, 2);
   assert.deepEqual(requests.at(-1).body, { ...orderFields, captchaToken: "token-1", captchaAnswer: "13" });
-  assert.deepEqual({ ...form.success }, { id: 1002 });
+  assert.deepEqual(modals, [{ id: "#SuccessModal", action: "show" }]);
   assert.equal(form.captcha, null);
   assert.equal(form.submitting, false);
 });
@@ -413,13 +438,13 @@ test("报修验证码答错时提示并换一题，答案清空且不显示成�
     }
     return { status: 400, json: { ret: 1, code: "captcha_invalid", msg: "验证码不正确，请重新填写" } };
   });
-  const { form } = createRepairForm();
+  const { form, modals } = createRepairForm();
   Object.assign(form, repair);
   await form.submit();
   form.captchaAnswer = "1";
   await form.submit();
-  assert.equal(form.success, null);
-  assert.equal(form.captchaError, "验证码不正确，请重新填写");
+  assert.deepEqual(modals, [{ id: "#ErrorModal", action: "show" }]);
+  assert.equal(form.errorText, "验证码不正确，请重新填写");
   assert.deepEqual({ ...form.captcha }, { token: "token-2", question: "8 + 5 = ?" });
   assert.equal(form.captchaAnswer, "");
   assert.equal(form.submitting, false);
@@ -446,26 +471,25 @@ test("报修缺少联系方式时本地校验拦截，不发送请求", async t 
 
 test("报修提交过于频繁时在表单上方提示服务端消息", async t => {
   useFetch(t, () => ({ status: 429, json: { ret: 1, code: "too_many_requests", msg: "提交太频繁了，请稍后再试" } }));
-  const { form } = createRepairForm();
+  const { form, modals } = createRepairForm();
   Object.assign(form, repair);
   await form.submit();
-  assert.equal(form.formError, "提交太频繁了，请稍后再试");
-  assert.equal(form.success, null);
+  assert.equal(form.errorText, "提交太频繁了，请稍后再试");
+  assert.deepEqual(modals, [{ id: "#ErrorModal", action: "show" }]);
   assert.equal(form.submitting, false);
 });
 
-test("报修非验证码类错误清空残留的验证码提示", async t => {
+test("报修非验证码类错误保留验证码面板并提示服务端消息", async t => {
   useFetch(t, () => ({ status: 429, json: { ret: 1, code: "too_many_requests", msg: "提交太频繁了，请稍后再试" } }));
-  const { form } = createRepairForm();
+  const { form, modals } = createRepairForm();
   Object.assign(form, repair);
   form.captcha = { token: "token-1", question: "7 + 6 = ?" };
   form.captchaAnswer = "13";
-  form.captchaError = "验证码不正确，请重新填写";
   await form.submit();
-  assert.equal(form.formError, "提交太频繁了，请稍后再试");
-  assert.equal(form.captchaError, "");
+  assert.equal(form.errorText, "提交太频繁了，请稍后再试");
+  assert.deepEqual(modals, [{ id: "#ErrorModal", action: "show" }]);
   assert.equal(form.submitting, false);
-  assert.ok(form.captcha);
+  assert.deepEqual({ ...form.captcha }, { token: "token-1", question: "7 + 6 = ?" });
 });
 
 test("报修验证码面板出现后聚焦输入框", async t => {
@@ -501,7 +525,7 @@ test("报修提交成功后迟到的 challenge 响应不会让验证码复活", 
   let releaseSubmit;
   const submission = new Promise(resolve => { releaseSubmit = resolve; });
   const requests = useFetch(t, request => (request.url === "/api/repair/challenge" ? challenge : submission));
-  const { form } = createRepairForm();
+  const { form, modals } = createRepairForm();
   Object.assign(form, repair);
   const refreshing = form.refreshCaptcha();
   assert.deepEqual(requests.map(request => request.url), ["/api/repair/challenge"]);
@@ -510,21 +534,20 @@ test("报修提交成功后迟到的 challenge 响应不会让验证码复活", 
   assert.deepEqual(requests.map(request => request.url), ["/api/repair/challenge", "/api/repair/new"]);
   releaseSubmit({ json: { ret: 0, data: { id: 2001 } } });
   await submitting;
-  assert.deepEqual({ ...form.success }, { id: 2001 });
+  assert.deepEqual(modals, [{ id: "#SuccessModal", action: "show" }]);
   assert.equal(form.captcha, null);
   releaseChallenge({ json: { ret: 0, data: { token: "late-token", question: "9 + 9 = ?" } } });
   assert.equal(await refreshing, false);
   assert.equal(form.captcha, null);
   assert.equal(form.captchaAnswer, "");
   assert.equal(form.captchaLoading, false);
-  assert.equal(form.success.id, 2001);
 });
 
 test("报修组件卸载后异步响应不更新状态，也不显示成功提示", async t => {
   let release;
   const pending = new Promise(resolve => { release = resolve; });
   const requests = useFetch(t, () => pending);
-  const { form, unmount } = createRepairForm();
+  const { form, modals, unmount } = createRepairForm();
   Object.assign(form, repair);
   const done = form.submit();
   assert.equal(requests.length, 1);
@@ -533,7 +556,7 @@ test("报修组件卸载后异步响应不更新状态，也不显示成功提�
   release({ json: { ret: 0, data: { id: 999 } } });
   await done;
   assert.equal(form.pageActive, false);
-  assert.equal(form.success, null);
+  assert.deepEqual(modals, []);
   assert.equal(form.name, repair.name);
 });
 

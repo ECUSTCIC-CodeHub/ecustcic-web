@@ -97,12 +97,18 @@ async function fillForm(page) {
 test("报修首次提交成功，二次提交需要算术验证码，答错提示换题后答对成功", { timeout: 60000 }, async t => {
   const { page, errors, state } = await createPage(t);
   await page.goto(`${origin}/service/repair`);
-  await page.getByRole("heading", { name: "故障报修" }).waitFor();
+  await page.locator("#name").waitFor();
+
+  async function closeModal(id) {
+    await page.locator(`${id} .modal-footer button`).click();
+    await page.locator(id).waitFor({ state: "hidden" });
+  }
 
   await fillForm(page);
   await page.getByRole("button", { name: "确认提交" }).click();
-  await page.locator(".repair-success").waitFor();
-  assert.match(await page.locator(".repair-success").innerText(), /工单号：1001/);
+  await page.locator("#SuccessModal").waitFor({ state: "visible" });
+  assert.match(await page.locator("#SuccessModal .modal-body").innerText(), /提交成功/);
+  await closeModal("#SuccessModal");
   assert.equal(state.posts.length, 1);
   assert.equal(state.posts[0].website, "");
   assert.equal(state.posts[0].name, "张三");
@@ -113,27 +119,28 @@ test("报修首次提交成功，二次提交需要算术验证码，答错提�
 
   await fillForm(page);
   await page.getByRole("button", { name: "确认提交" }).click();
-  await page.locator(".captcha-panel").waitFor();
+  await page.locator(".captcha-row").waitFor();
   assert.equal(await page.locator(".captcha-question").innerText(), QUESTION);
-  assert.equal(await page.locator(".captcha-panel").count(), 1);
-  assert.equal(await page.locator(".repair-success").count(), 0);
+  assert.equal(await page.locator(".captcha-row").count(), 1);
+  assert.equal(await page.locator("#SuccessModal").isVisible(), false);
   assert.equal(state.challenges, 1);
 
   await page.locator("#captchaAnswer").fill("1");
   await page.getByRole("button", { name: "确认提交" }).click();
-  await page.locator(".captcha-error").waitFor();
-  assert.match(await page.locator(".captcha-error").innerText(), /验证码不正确/);
+  await page.locator("#ErrorModal").waitFor({ state: "visible" });
+  assert.match(await page.locator("#ErrorModal .modal-body").innerText(), /验证码不正确/);
+  await closeModal("#ErrorModal");
   assert.equal(state.challenges, 2);
   assert.equal(await page.locator("#captchaAnswer").inputValue(), "");
-  assert.equal(await page.locator(".repair-success").count(), 0);
+  assert.equal(await page.locator("#SuccessModal").isVisible(), false);
 
   await page.locator("#captchaAnswer").fill("13");
   await page.getByRole("button", { name: "确认提交" }).click();
-  await page.locator(".repair-success").waitFor();
-  assert.match(await page.locator(".repair-success").innerText(), /工单号：1002/);
+  await page.locator("#SuccessModal").waitFor({ state: "visible" });
+  assert.match(await page.locator("#SuccessModal .modal-body").innerText(), /提交成功/);
   assert.equal(state.posts.at(-1).captchaToken, "token-2");
   assert.equal(state.posts.at(-1).captchaAnswer, "13");
-  assert.equal(await page.locator(".captcha-panel").count(), 0);
+  assert.equal(await page.locator(".captcha-row").count(), 0);
   assert.equal(await page.locator("#captchaAnswer").count(), 0);
 
   assert.deepEqual(errors, []);
