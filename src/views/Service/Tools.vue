@@ -158,6 +158,12 @@ export default {
           icon: "fas fa-network-wired"
         },
         {
+          name: "多协议 IP 检测",
+          desc: "IPv4/IPv6 出口 IP，检测 DNS 与 WebRTC 泄漏",
+          url: "https://ip.skk.moe/",
+          icon: "fas fa-location-crosshairs"
+        },
+        {
           name: "课程分享仓库",
           desc: "ECUST 课程资料与经验分享",
           url: "https://ecust-courseshare.bestzyq.cn/",
