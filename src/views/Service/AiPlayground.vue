@@ -1313,7 +1313,7 @@ export default {
 
 .head-tag {
   display: block;
-  color: #2470a0;
+  color: var(--accent-dark);
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.18em;
@@ -2118,7 +2118,7 @@ export default {
   padding: 0.6rem 0.75rem;
   border-radius: var(--radius-sm);
   background: var(--brand-soft);
-  border: 1px solid rgba(30, 207, 202, 0.25);
+  border: 1px solid rgba(11, 116, 112, 0.25);
   flex-shrink: 0;
 }
 

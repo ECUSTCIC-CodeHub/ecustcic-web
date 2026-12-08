@@ -250,7 +250,7 @@ export default {
 
 .head-tag {
   display: block;
-  color: #2470a0;
+  color: var(--accent-dark);
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.18em;
@@ -333,7 +333,7 @@ export default {
 
 .tool-tab.active {
   background: var(--accent-soft);
-  border-color: rgba(52, 152, 219, 0.35);
+  border-color: rgba(11, 116, 112, 0.35);
   color: var(--accent-dark);
   font-weight: 600;
 }

@@ -1,31 +1,6 @@
 <template>
   <div class="esports-container">
-    <!-- 电竞部英雄背景图 -->
-    <div class="cic-hero">
-      <vue-particles
-        color="#7fafec"
-        :particleOpacity="0.7"
-        :particlesNumber="80"
-        shapeType="circle"
-        :particleSize="6"
-        linesColor="#7fafec"
-        :linesWidth="3"
-        :lineLinked="true"
-        :lineOpacity="0.4"
-        :linesDistance="150"
-        :moveSpeed="3"
-        :hoverEffect="false"
-        hoverMode="grab"
-        :clickEffect="false"
-        clickMode="push"
-        class="cic-hero-particles"
-      ></vue-particles>
-      <div class="cic-hero-overlay">
-        <span class="cic-hero-tag">CIC · E-SPORTS</span>
-        <h1>电竞部</h1>
-        <p>丰富校园生活 · 培养竞技精神 · 创造精彩瞬间</p>
-      </div>
-    </div>
+    <PageHero tag="CIC · E-SPORTS" title="电竞部" subtitle="丰富校园生活 · 培养竞技精神 · 创造精彩瞬间" />
 
     <div class="container">
       <!-- 电竞部简介 -->
@@ -232,8 +207,6 @@ export default {
   display: flow-root;
 }
 
-/* 英雄背景区域（使用全站统一 cic-hero 样式） */
-
 /* 各部分标题样式 */
 .section-title {
   font-weight: 700;
@@ -309,7 +282,7 @@ export default {
 }
 
 .btn-join {
-  background: linear-gradient(135deg, var(--accent) 0%, #21618c 100%);
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
   border: none;
   padding: 10px 25px;
   font-weight: 600;
@@ -318,7 +291,7 @@ export default {
 
 .btn-join:hover {
   transform: translateY(-3px);
-  box-shadow: 0 5px 15px rgba(52, 152, 219, 0.35);
+  box-shadow: 0 5px 15px rgba(11, 116, 112, 0.35);
 }
 
 /* 游戏介绍部分 */
@@ -400,7 +373,7 @@ export default {
   color: #fff;
   border-color: var(--accent);
   transform: translateY(-3px);
-  box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+  box-shadow: 0 5px 15px rgba(11, 116, 112, 0.3);
 }
 
 /* 公告部分 */
@@ -787,8 +760,8 @@ export default {
 .media-tag {
   padding: 0.2rem 0.85rem;
   border-radius: 999px;
-  background: rgba(52, 152, 219, 0.1);
-  border: 1px solid rgba(52, 152, 219, 0.3);
+  background: rgba(11, 116, 112, 0.1);
+  border: 1px solid rgba(11, 116, 112, 0.3);
   color: var(--accent-dark);
   font-size: 0.8rem;
   font-weight: 600;

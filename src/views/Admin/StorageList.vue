@@ -586,8 +586,8 @@ export default {
 }
 
 .tag-live {
-  color: #1d4ed8;
-  background: #dbeafe;
+  color: var(--brand-dark);
+  background: #d3ece8;
 }
 
 .tag-hidden {

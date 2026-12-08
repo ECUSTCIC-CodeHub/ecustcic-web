@@ -1,30 +1,6 @@
 <template>
   <div class="service">
-    <div class="cic-hero">
-      <vue-particles
-        color="#7fafec"
-        :particleOpacity="0.7"
-        :particlesNumber="80"
-        shapeType="circle"
-        :particleSize="6"
-        linesColor="#7fafec"
-        :linesWidth="3"
-        :lineLinked="true"
-        :lineOpacity="0.4"
-        :linesDistance="150"
-        :moveSpeed="3"
-        :hoverEffect="false"
-        hoverMode="grab"
-        :clickEffect="false"
-        clickMode="push"
-        class="cic-hero-particles"
-      ></vue-particles>
-      <div class="cic-hero-overlay">
-        <span class="cic-hero-tag">CIC · SERVICE</span>
-        <h1>服务部</h1>
-        <p>服务华理 · 免费维修 · 有问必答</p>
-      </div>
-    </div>
+    <PageHero tag="CIC · SERVICE" title="服务部" subtitle="服务华理 · 免费维修 · 有问必答" />
     <div class="container support-nav">
       <router-link to="/service" class="back-link">
         <i class="fas fa-arrow-left fa-xs mr-1"></i>返回工具箱
@@ -121,7 +97,7 @@
 /* ---------- 服务信息卡 ---------- */
 .service-info-card {
   background: var(--accent-soft);
-  border: 1px solid rgba(52, 152, 219, 0.25);
+  border: 1px solid rgba(11, 116, 112, 0.25);
   border-radius: var(--radius);
   padding: 1.5rem;
   transition: all 0.3s ease;
@@ -143,7 +119,7 @@
 }
 
 .info-content:hover {
-  background: rgba(52, 152, 219, 0.06);
+  background: rgba(11, 116, 112, 0.06);
 }
 
 .info-icon {
@@ -176,7 +152,7 @@
 }
 
 .detail-item:hover {
-  background: rgba(52, 152, 219, 0.06);
+  background: rgba(11, 116, 112, 0.06);
 }
 
 .detail-item i {
@@ -216,8 +192,8 @@
 }
 
 .tile-odd {
-  background: rgba(52, 152, 219, 0.06);
-  border-color: rgba(52, 152, 219, 0.22);
+  background: rgba(11, 116, 112, 0.06);
+  border-color: rgba(11, 116, 112, 0.22);
 }
 
 .tile-icon {
@@ -238,7 +214,7 @@
   border-radius: 999px;
   font-size: 0.8rem;
   font-weight: 500;
-  background: rgba(52, 152, 219, 0.14);
+  background: rgba(11, 116, 112, 0.14);
   color: var(--accent-dark);
 }
 

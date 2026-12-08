@@ -136,8 +136,8 @@ export default {
 
 .image-uploader:focus,
 .image-uploader.dragging {
-  border-color: var(--accent, #3498db);
-  background: var(--accent-soft, rgba(52, 152, 219, 0.08));
+  border-color: var(--accent);
+  background: var(--accent-soft, rgba(11, 116, 112, 0.08));
 }
 
 .placeholder {
@@ -149,7 +149,7 @@ export default {
 
 .placeholder i {
   font-size: 1.6rem;
-  color: var(--accent, #3498db);
+  color: var(--accent);
   margin-bottom: 0.4rem;
   display: block;
 }

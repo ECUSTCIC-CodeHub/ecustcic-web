@@ -122,7 +122,7 @@
 }
 
 .crumbs a:hover {
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
 }
 
 .crumbs .sep {
@@ -131,9 +131,9 @@
 }
 
 .preview-banner {
-  background: rgba(52, 152, 219, 0.1);
-  border: 1px solid rgba(52, 152, 219, 0.35);
-  color: var(--accent-dark, #2980b9);
+  background: rgba(11, 116, 112, 0.1);
+  border: 1px solid rgba(11, 116, 112, 0.35);
+  color: var(--accent-dark);
   border-radius: var(--radius-sm, 8px);
   padding: 0.5rem 0.9rem;
   font-size: 0.85rem;
@@ -158,7 +158,7 @@
 }
 
 .meta-line a {
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
   text-decoration: none;
 }
 

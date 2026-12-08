@@ -4,15 +4,15 @@
    ============================================================ */
 
 :root {
-  /* 品牌色 */
-  --brand: #1ecfca;
-  --brand-dark: #14a8a4;
-  --brand-soft: rgba(30, 207, 202, 0.1);
+  /* 品牌色：全站唯一主色，白字对比度 5.61:1（WCAG AA） */
+  --brand: #0b7470;
+  --brand-dark: #095c59;
+  --brand-soft: rgba(11, 116, 112, 0.1);
 
-  /* 强调色（section 标题线、hover 等场景） */
-  --accent: #3498db;
-  --accent-dark: #2980b9;
-  --accent-soft: rgba(52, 152, 219, 0.08);
+  /* 强调色：与主色同源，仅用于标题线、hover 等场景 */
+  --accent: #0b7470;
+  --accent-dark: #095c59;
+  --accent-soft: rgba(11, 116, 112, 0.08);
 
   /* 中性色 */
   --ink: #1f2937;
@@ -115,7 +115,7 @@ h1, h2, h3, h4, h5, h6 {
   background: var(--accent-dark);
   color: #fff;
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(52, 152, 219, 0.35);
+  box-shadow: 0 6px 16px rgba(11, 116, 112, 0.35);
 }
 
 .btn-cic-outline {
@@ -134,8 +134,8 @@ h1, h2, h3, h4, h5, h6 {
   transform: translateY(-2px);
 }
 
-/* ---------- 页面 hero banner（服务/组宣/电竞共用） ----------
-   与关于页首屏同款：浅灰底 + 淡蓝球棍粒子，深色文字 */
+/* ---------- 页面 hero banner（服务/组宣/电竞等共用） ----------
+   浅灰底 + 深色文字，PageHero 组件统一渲染 */
 .cic-hero {
   position: relative;
   height: var(--page-hero-height);
@@ -145,16 +145,6 @@ h1, h2, h3, h4, h5, h6 {
   overflow: hidden;
   margin-bottom: 2.5rem;
   background: rgb(219, 219, 219);
-}
-
-.cic-hero img.cic-hero-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.16;
-  filter: saturate(0.5);
 }
 
 .cic-hero-overlay {
@@ -183,20 +173,13 @@ h1, h2, h3, h4, h5, h6 {
 .cic-hero-tag {
   display: inline-block;
   padding: 0.2rem 0.9rem;
-  border: 1px solid rgba(52, 152, 219, 0.45);
+  border: 1px solid rgba(11, 116, 112, 0.45);
   border-radius: 999px;
-  color: #2470a0;
+  color: var(--brand-dark);
   font-size: 0.85rem;
   letter-spacing: 0.2em;
   margin-bottom: 1rem;
   background: rgba(255, 255, 255, 0.55);
-}
-
-/* hero 粒子层（球棍/星座连线） */
-.cic-hero-particles {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
 }
 
 @media (max-width: 768px) {
@@ -224,4 +207,14 @@ h1, h2, h3, h4, h5, h6 {
   opacity: 0.9;
   gap: 0.7rem;
   text-decoration: none;
+}
+
+/* 尊重系统的“减少动态效果”设置：保留内容，去掉非必要动画与平滑滚动 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,31 +1,6 @@
 <template>
   <div class="certificate-container">
-    <!-- 顶部区域：标题和说明 -->
-    <div class="cic-hero">
-      <vue-particles
-        color="#7fafec"
-        :particleOpacity="0.7"
-        :particlesNumber="80"
-        shapeType="circle"
-        :particleSize="6"
-        linesColor="#7fafec"
-        :linesWidth="3"
-        :lineLinked="true"
-        :lineOpacity="0.4"
-        :linesDistance="150"
-        :moveSpeed="3"
-        :hoverEffect="false"
-        hoverMode="grab"
-        :clickEffect="false"
-        clickMode="push"
-        class="cic-hero-particles"
-      ></vue-particles>
-      <div class="cic-hero-overlay">
-        <span class="cic-hero-tag">CIC · PUBLICITY</span>
-        <h1>荣誉证书生成</h1>
-        <p>填写信息，生成专属荣誉证书</p>
-      </div>
-    </div>
+    <PageHero tag="CIC · PUBLICITY" title="荣誉证书生成" subtitle="填写信息，生成专属荣誉证书" />
 
     <div class="container">
       <div class="row">
@@ -354,8 +329,6 @@ export default {
   padding-bottom: 50px;
 }
 
-/* 顶部区域（使用全站统一 cic-hero 样式） */
-
 /* 证书申请卡片 */
 .certificate-card {
   background-color: white;
@@ -429,8 +402,8 @@ export default {
 }
 
 .form-control:focus {
-  border-color: #3498db;
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(11, 116, 112, 0.2);
   outline: none;
 }
 
@@ -440,7 +413,7 @@ export default {
 }
 
 .btn-submit {
-  background: linear-gradient(135deg, var(--accent, #3498db) 0%, #21618c 100%);
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
   border: none;
   padding: 12px 30px;
   font-weight: 600;

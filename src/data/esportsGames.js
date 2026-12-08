@@ -1,8 +1,8 @@
 // 热门游戏数据（图片均已本地化，避免外链防盗链失效）
 import mcLogo from '@/assets/img/Games/mc-logo.svg';
-import mcBanner from '@/assets/img/Games/mc-banner.png';
-import lolLogo from '@/assets/img/Games/lol-logo.png';
-import lolBanner from '@/assets/img/Games/lol-banner.jpg';
+import mcBanner from '@/assets/img/Games/mc-banner.webp';
+import lolLogo from '@/assets/img/Games/lol-logo.webp';
+import lolBanner from '@/assets/img/Games/lol-banner.webp';
 
 export const esportsGames = [
   {

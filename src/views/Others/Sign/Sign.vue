@@ -548,7 +548,7 @@ export default {
       card.html(`
       <img src="${this.construct_head(
         name
-      )}" class="card-img-top" alt style="width: 50px; margin: 0 auto;">
+      )}" class="card-img-top" alt="" style="width: 50px; margin: 0 auto;">
       <div class="card-body" style="padding: 0; margin-top: 15px;">
         <h5 class="card-title"></h5>
       </div>

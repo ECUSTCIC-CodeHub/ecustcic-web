@@ -15,6 +15,7 @@ import router from './router'
 import store from './store'
 import globals from './Global.vue'
 import ParticleBackground from './components/ParticleBackground.vue'
+import PageHero from './components/PageHero.vue'
 
 axios.defaults.headers['Content-Type'] = 'application/x-www-form-urlencoded;charset=UTF-8'
 axios.defaults.timeout = 15000
@@ -34,6 +35,7 @@ app.use(mavonEditor)
 app.use(router)
 app.component('VueQr', VueQr)
 app.component('VueParticles', ParticleBackground)
+app.component('PageHero', PageHero)
 app.config.globalProperties.$ajax = axios
 app.config.globalProperties.globals = globals
 app.mount('#app')

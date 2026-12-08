@@ -495,7 +495,7 @@ export default {
 }
 
 .back-link:hover {
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
   text-decoration: none;
 }
 
@@ -571,7 +571,7 @@ export default {
 }
 
 .uploading-tip {
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
 }
 
 .draft-tip {

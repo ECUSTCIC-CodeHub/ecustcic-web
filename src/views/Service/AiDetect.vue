@@ -252,7 +252,7 @@ export default {
 
 .head-tag {
   display: block;
-  color: #2470a0;
+  color: var(--accent-dark);
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.18em;
@@ -392,8 +392,8 @@ export default {
 
 .detect-input:focus {
   outline: none;
-  border-color: rgba(52, 152, 219, 0.6);
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.12);
+  border-color: rgba(11, 116, 112, 0.6);
+  box-shadow: 0 0 0 3px rgba(11, 116, 112, 0.12);
   background: #fff;
 }
 

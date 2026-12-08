@@ -1,31 +1,6 @@
 <template>
   <div class="qq-groups-container">
-    <!-- 顶部横幅 -->
-    <div class="cic-hero">
-      <vue-particles
-        color="#7fafec"
-        :particleOpacity="0.7"
-        :particlesNumber="80"
-        shapeType="circle"
-        :particleSize="6"
-        linesColor="#7fafec"
-        :linesWidth="3"
-        :lineLinked="true"
-        :lineOpacity="0.4"
-        :linesDistance="150"
-        :moveSpeed="3"
-        :hoverEffect="false"
-        hoverMode="grab"
-        :clickEffect="false"
-        clickMode="push"
-        class="cic-hero-particles"
-      ></vue-particles>
-      <div class="cic-hero-overlay">
-        <span class="cic-hero-tag">CIC · E-SPORTS</span>
-        <h1>交流群汇总</h1>
-        <p>加入兴趣社群 · 结识同好伙伴 · 获取最新资讯</p>
-      </div>
-    </div>
+    <PageHero tag="CIC · E-SPORTS" title="交流群汇总" subtitle="加入兴趣社群 · 结识同好伙伴 · 获取最新资讯" />
 
     <div class="container">
       <!-- 搜索和筛选 -->
@@ -432,7 +407,7 @@ export default {
 }
 
 .filter-tags button.active {
-  background-color: #3498db;
+  background-color: var(--accent);
   color: white;
 }
 
@@ -446,7 +421,7 @@ export default {
 
 .category-title i {
   margin-right: 10px;
-  color: #3498db;
+  color: var(--accent);
 }
 
 .category-title .badge {
@@ -528,7 +503,7 @@ export default {
 
 .group-meta i {
   margin-right: 5px;
-  color: #3498db;
+  color: var(--accent);
 }
 
 .group-actions {
@@ -558,7 +533,7 @@ export default {
 }
 
 .no-results i {
-  color: #3498db;
+  color: var(--accent);
   margin-bottom: 20px;
 }
 
@@ -625,7 +600,7 @@ export default {
 }
 
 .view-all-events {
-  color: #3498db;
+  color: var(--accent);
   font-weight: 600;
   text-decoration: none;
   display: inline-block;
@@ -633,7 +608,7 @@ export default {
 }
 
 .view-all-events:hover {
-  color: #2980b9;
+  color: var(--accent-dark);
   transform: translateX(-5px);
 }
 
@@ -676,7 +651,7 @@ export default {
 }
 
 .link-underline {
-  color: #3498db;
+  color: var(--accent);
   font-weight: 600;
   text-decoration: none;
   position: relative;
@@ -691,12 +666,12 @@ export default {
   height: 2px;
   bottom: 0;
   left: 0;
-  background-color: #3498db;
+  background-color: var(--accent);
   transition: width 0.3s ease;
 }
 
 .link-underline:hover {
-  color: #2980b9;
+  color: var(--accent-dark);
 }
 
 .link-underline:hover::after {

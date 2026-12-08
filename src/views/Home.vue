@@ -1,5 +1,6 @@
 <template>
   <div class="home">
+    <h1 class="sr-only">华东理工大学计算机信息交流协会</h1>
     <Carousel :slides="this.slides"></Carousel>
     <div class="container home-intro">
       <div class="tlt h3">
@@ -273,7 +274,7 @@
 .feed-row:hover {
   color: var(--accent-dark);
   text-decoration: none;
-  border-color: rgba(52, 152, 219, 0.5);
+  border-color: rgba(11, 116, 112, 0.5);
   transform: translateX(3px);
   box-shadow: var(--shadow-sm);
 }
@@ -318,7 +319,7 @@
 
 /* AI 站公告的来源前缀 */
 .news-prefix {
-  color: var(--accent-dark, #2980b9);
+  color: var(--accent-dark);
   font-weight: 700;
 }
 
