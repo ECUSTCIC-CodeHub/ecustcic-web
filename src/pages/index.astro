@@ -1,0 +1,79 @@
+---
+import Base from '../layouts/Base.astro'
+import HomeFeeds from '../components/HomeFeeds'
+---
+
+<Base title="华东理工大学计算机信息交流协会 - ECUSTCIC">
+  <section class="border-b border-[var(--color-line)] bg-[var(--color-surface)]">
+    <div class="container-page grid gap-10 py-14 sm:py-20 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+      <div>
+        <p class="eyebrow">ECUST · CIC · SINCE 1998</p>
+        <h1 class="mt-3 text-4xl font-bold tracking-tight text-[var(--color-ink)] sm:text-5xl">
+          华东理工大学<br />计算机信息交流协会
+        </h1>
+        <p class="mt-4 max-w-xl text-lg text-[var(--color-ink-soft)]">
+          服务华理，振兴 IT。技术、服务、组宣、电竞四个部门，二十七年一直在做同一件事：让想学计算机的人找到同伴。
+        </p>
+        <div class="mt-7 flex flex-wrap gap-3">
+          <a class="btn btn-primary" href="/about">了解社团</a>
+          <a class="btn btn-secondary" href="/service">工具箱</a>
+          <a class="btn btn-secondary" href="/tech/">指南文档</a>
+        </div>
+      </div>
+
+      <dl class="grid grid-cols-2 gap-4">
+        <div class="card p-5">
+          <dt class="text-xs font-semibold tracking-wide text-[var(--color-ink-muted)]">成立时间</dt>
+          <dd class="mt-1 text-2xl font-bold text-[var(--color-brand-dark)]">1998<span class="ml-1 text-base font-medium">年 3 月</span></dd>
+        </div>
+        <div class="card p-5">
+          <dt class="text-xs font-semibold tracking-wide text-[var(--color-ink-muted)]">部门</dt>
+          <dd class="mt-1 text-2xl font-bold text-[var(--color-brand-dark)]">4<span class="ml-1 text-base font-medium">个</span></dd>
+        </div>
+        <div class="card p-5">
+          <dt class="text-xs font-semibold tracking-wide text-[var(--color-ink-muted)]">电竞赛事冠军</dt>
+          <dd class="mt-1 text-2xl font-bold text-[var(--color-brand-dark)]">10+<span class="ml-1 text-base font-medium">项</span></dd>
+        </div>
+        <div class="card p-5">
+          <dt class="text-xs font-semibold tracking-wide text-[var(--color-ink-muted)]">交流群</dt>
+          <dd class="mt-1 text-2xl font-bold text-[var(--color-brand-dark)]">70<span class="ml-1 text-base font-medium">个</span></dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="container-page py-12">
+    <div class="mb-6">
+      <p class="eyebrow">DEPARTMENTS</p>
+      <h2 class="mt-1 text-2xl font-bold text-[var(--color-ink)]">我们的部门</h2>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <a class="card p-6 transition-shadow hover:shadow-[var(--shadow-lift)]" href="/tech/">
+        <img src="/img/home/tech.webp" alt="" width="480" height="220" class="mb-4 h-32 w-full rounded-lg object-cover" loading="lazy" />
+        <h3 class="text-lg font-bold text-[var(--color-ink)]">技术部</h3>
+        <p class="mt-1 text-sm text-[var(--color-ink-soft)]">技术讲座、项目开发、技术比赛，还有一份给全校的指南文档。</p>
+      </a>
+      <a class="card p-6 transition-shadow hover:shadow-[var(--shadow-lift)]" href="/service">
+        <img src="/img/home/service.webp" alt="" width="480" height="220" class="mb-4 h-32 w-full rounded-lg object-cover" loading="lazy" />
+        <h3 class="text-lg font-bold text-[var(--color-ink)]">服务部</h3>
+        <p class="mt-1 text-sm text-[var(--color-ink-soft)]">免费电脑维护与线上问诊，工具箱让报修、编解码、AI 检测一站直达。</p>
+      </a>
+      <a class="card p-6 transition-shadow hover:shadow-[var(--shadow-lift)]" href="/publicity">
+        <img src="/img/about/publicity.webp" alt="" width="480" height="220" class="mb-4 h-32 w-full rounded-lg object-cover" loading="lazy" />
+        <h3 class="text-lg font-bold text-[var(--color-ink)]">组宣部</h3>
+        <p class="mt-1 text-sm text-[var(--color-ink-soft)]">社团运营与宣传的主场：快讯、活动回顾、荣誉证书生成。</p>
+      </a>
+      <a class="card p-6 transition-shadow hover:shadow-[var(--shadow-lift)]" href="/e-sports">
+        <img src="/img/about/esports.webp" alt="" width="480" height="220" class="mb-4 h-32 w-full rounded-lg object-cover" loading="lazy" />
+        <h3 class="text-lg font-bold text-[var(--color-ink)]">电竞部</h3>
+        <p class="mt-1 text-sm text-[var(--color-ink-soft)]">校内外电竞赛事、游戏交流群，以及一份写在明面上的战绩。</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="border-t border-[var(--color-line)] bg-[var(--color-surface-alt)] py-12">
+    <div class="container-page">
+      <HomeFeeds client:load />
+    </div>
+  </section>
+</Base>
