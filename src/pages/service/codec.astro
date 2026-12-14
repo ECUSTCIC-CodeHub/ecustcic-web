@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro'
+import PageHero from '../../components/PageHero.astro'
+import CodecTool from '../../components/CodecTool'
+---
+
+<Base title="编解码工具 - ECUSTCIC" description="BASE64、URL、Hex、HTML、Unicode、UTF-8、ASCII 与时间戳互转，全部在浏览器本地完成。">
+  <PageHero eyebrow="CIC · SERVICE" title="编解码工具" description="BASE64、URL、Hex、HTML、Unicode、UTF-8、ASCII 与时间戳互转，全部在浏览器本地完成。" />
+  <div class="container-page py-10">
+    <CodecTool client:load />
+  </div>
+</Base>

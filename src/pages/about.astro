@@ -1,0 +1,74 @@
+---
+import Base from '../layouts/Base.astro'
+import PageHero from '../components/PageHero.astro'
+
+const departments = [
+  { name: '技术部', desc: '技术讲座、项目开发、技术比赛', href: '/tech/', img: '/img/about/tech.webp' },
+  { name: '服务部', desc: '电脑软硬件问题处理、疑难解答', href: '/service', img: '/img/about/service.webp' },
+  { name: '组宣部', desc: '微信公众号、QQ 等平台的运营', href: '/publicity', img: '/img/about/publicity.webp' },
+  { name: '电竞部', desc: '校内外电竞比赛、游戏交流', href: '/e-sports', img: '/img/about/esports.webp' }
+]
+
+const honors = [
+  {
+    title: '全国学生最具影响力科技创造社团',
+    body: '曾获 “燃青春 聚能量” 全国学生社团影响力展示活动科技类 50 强。'
+  },
+  {
+    title: '华东理工大学五星级社团、十佳社团',
+    body: '自 1998 年成立以来，多次获得五星级社团、十佳社团荣誉。'
+  }
+]
+---
+
+<Base title="关于我们 - ECUSTCIC" description="华东理工大学计算机信息交流协会成立于 1998 年 3 月，设技术、服务、组宣、电竞四个部门。">
+  <PageHero eyebrow="CIC · ABOUT" title="关于我们" description="华东理工大学计算机信息交流协会（ECUST-CIC），成立于 1998 年 3 月，由计算机协会与网络协会合并而来。" />
+
+  <section class="container-page py-12">
+    <div class="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-start">
+      <div>
+        <p class="eyebrow">HISTORY</p>
+        <h2 class="mt-1 text-2xl font-bold text-[var(--color-ink)]">二十七年，服务华理，振兴 IT</h2>
+        <p class="mt-4 text-base leading-relaxed text-[var(--color-ink-soft)]">
+          协会以“服务华理，振兴 IT”为宗旨，面向全校同学开展技术分享、电脑维修、宣传运营与电竞赛事。
+          四个部门分工协作，日常活动包括技术讲座、免费维修、赛事组织与内容运营。
+        </p>
+        <img
+          src="/img/about/history.webp"
+          alt="社团发展历程"
+          width="1200"
+          height="800"
+          class="mt-6 w-full rounded-[var(--radius-card)] border border-[var(--color-line)]"
+          loading="lazy"
+        />
+      </div>
+
+      <div class="space-y-4">
+        {honors.map(item => (
+          <article class="card p-6">
+            <h3 class="text-base font-bold text-[var(--color-ink)]">{item.title}</h3>
+            <p class="mt-2 text-sm text-[var(--color-ink-soft)]">{item.body}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="border-t border-[var(--color-line)] bg-[var(--color-surface)] py-12">
+    <div class="container-page">
+      <p class="eyebrow">DEPARTMENTS</p>
+      <h2 class="mt-1 text-2xl font-bold text-[var(--color-ink)]">我们的部门</h2>
+      <div class="mt-6 grid gap-4 sm:grid-cols-2">
+        {departments.map(dept => (
+          <a class="card overflow-hidden transition-shadow hover:shadow-[var(--shadow-lift)]" href={dept.href}>
+            <img src={dept.img} alt="" width="1200" height="800" class="h-40 w-full object-cover" loading="lazy" />
+            <div class="p-5">
+              <h3 class="text-lg font-bold text-[var(--color-ink)]">{dept.name}</h3>
+              <p class="mt-1 text-sm text-[var(--color-ink-soft)]">{dept.desc}</p>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>

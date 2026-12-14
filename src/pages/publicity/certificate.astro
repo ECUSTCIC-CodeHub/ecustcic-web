@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro'
+import PageHero from '../../components/PageHero.astro'
+import CertificateForm from '../../components/CertificateForm'
+---
+
+<Base title="荣誉证书领取 - ECUSTCIC" description="填写信息，生成专属荣誉证书。" noindex>
+  <PageHero eyebrow="CIC · PUBLICITY" title="荣誉证书生成" description="填写信息，生成专属荣誉证书。" />
+  <div class="container-page py-10">
+    <CertificateForm client:load />
+  </div>
+</Base>

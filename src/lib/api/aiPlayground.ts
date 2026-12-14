@@ -149,7 +149,7 @@ export function parseUrlConfig(query: Record<string, string | string[] | undefin
 
 export function normalizeBaseUrl(url: string): string {
   let base = String(url || '').trim()
-  if (base.indexOf('http://') !== 0 && base.indexOf('https://') !== 0) base = 'https://' + base
+  if (!base.startsWith('http://') && !base.startsWith('https://')) base = 'https://' + base
   while (base.charAt(base.length - 1) === '/') base = base.slice(0, -1)
   if (base.slice(-17) === '/chat/completions') base = base.slice(0, -17)
   return base
@@ -372,8 +372,8 @@ export async function sendMessage(config: PlaygroundConfig, messages: ChatMessag
     })
   } catch (e) {
     if (e && (e as Error).name === 'AbortError') throw e
-    const msg = (e && (e as Error).message) || ''
-    if (msg.indexOf('Failed to fetch') !== -1 || msg.indexOf('NetworkError') !== -1) {
+    const msg = String((e && (e as Error).message) || '')
+    if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
       throw new Error('网络请求失败：可能是 Base URL 写错、目标站点禁用了跨域（CORS），或需要校园网 / 代理环境')
     }
     throw new Error('网络请求失败：' + msg)

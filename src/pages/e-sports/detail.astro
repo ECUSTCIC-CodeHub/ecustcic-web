@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro'
+import PageHero from '../../components/PageHero.astro'
+import GroupDirectory from '../../components/GroupDirectory'
+---
+
+<Base title="交流群汇总 - ECUSTCIC" description="CIC 与电竞部交流群汇总。">
+  <PageHero eyebrow="CIC · E-SPORTS" title="交流群汇总" description="加入兴趣社群 · 结识同好伙伴 · 获取最新资讯" />
+  <div class="container-page py-10">
+    <GroupDirectory client:load />
+    <p class="mt-10 text-center">
+      <a class="text-sm font-semibold text-[var(--color-brand-dark)] hover:underline" href="/e-sports">← 返回 CIC 电竞</a>
+    </p>
+  </div>
+</Base>

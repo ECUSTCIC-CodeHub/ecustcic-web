@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getActivities, type ContentItem } from '../lib/api/edgeActivities'
+import type { FeedItem as MergedFeedItem } from '../lib/api/externalFeed'
 import { getAiNotices, mergeByDate, type FeedItem } from '../lib/api/externalFeed'
 import { getCampusNotices, type CampusNotice } from '../lib/api/campusNotice'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
@@ -97,7 +98,9 @@ export default function HomeFeeds({
     }
   }, [])
 
-  const news = localNews === null ? null : mergeByDate([...localNews, ...aiNews], 6)
+  type HomeNews = ContentItem | (MergedFeedItem & { source?: string })
+  const news: HomeNews[] | null =
+    localNews === null ? null : mergeByDate<HomeNews>([...localNews, ...aiNews], 6)
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
@@ -118,7 +121,7 @@ export default function HomeFeeds({
                   date={item.date}
                   title={item.title}
                   link={item.link || `/news?id=${item.id}`}
-                  prefix={item.source === 'ai' ? '大模型网关' : undefined}
+                  prefix={'source' in item && item.source === 'ai' ? '大模型网关' : undefined}
                 />
               </li>
             ))}

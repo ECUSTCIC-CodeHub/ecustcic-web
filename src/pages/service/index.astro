@@ -1,0 +1,49 @@
+---
+import Base from '../../layouts/Base.astro'
+import PageHero from '../../components/PageHero.astro'
+
+const tools = [
+  { name: 'AI 检测助手', desc: '判断一段文字更像人工写作还是 AI 生成', href: '/service/ai-detect', badge: '需登录' },
+  { name: 'AI 操练场', desc: '接入自己的 API 免登录对话，配置保存在本机', href: '/service/ai-playground' },
+  { name: '编解码工具', desc: 'BASE64、URL、Hex、HTML、Unicode、UTF-8、ASCII 与时间戳互转', href: '/service/codec' },
+  { name: '故障报修', desc: '电脑软硬件问题登记，服务部会尽快联系你', href: '/service/repair' },
+  { name: '服务部介绍', desc: '工作内容、时间与地点', href: '/service/support' },
+  { name: 'AI 大模型网关', desc: '统一的模型调用入口，一个 Key 用全部模型', href: 'https://ai.ecustcic.com/', external: true },
+  { name: 'ECUSTMC 用户中心', desc: 'Minecraft 服务器账号、白名单与皮肤', href: 'https://mc.ecustvr.top/', external: true },
+  { name: '课程与教室查询', desc: '查课表、空闲教室与开课信息', href: 'https://class.ecust.icu/', external: true },
+  { name: '课程分享仓库', desc: 'ECUST 课程资料与经验分享', href: 'https://ecust-courseshare.bestzyq.cn/', external: true },
+  { name: '域名分发', desc: 'CIC 子域名申请与管理', href: 'https://nic.ecustcic.com/', external: true },
+  { name: 'IP 查询 / 网络检测', desc: '查看公网 IP、归属地与本地网络状态', href: 'https://geoip.bestzyq.cn/', external: true },
+  { name: '多协议 IP 检测', desc: 'IPv4/IPv6 出口 IP，检测 DNS 与 WebRTC 泄漏', href: 'https://ip.skk.moe/', external: true },
+  { name: '校内测速', desc: '信息办提供的校园网测速站点', href: 'http://172.20.17.6/', external: true, badge: '仅校内网' },
+  { name: '华佗', desc: '本地网络检测工具，用于排查本机网络状况', href: 'https://itango.tencent.com/app/data/huatuo', external: true }
+]
+---
+
+<Base title="工具箱 - ECUSTCIC" description="校内常用工具与服务入口：编解码、AI 检测、AI 操练场、报修与校园网工具。">
+  <PageHero eyebrow="CIC · SERVICE" title="工具箱" description="校内常用工具与服务入口，一个页面全部直达。" />
+
+  <div class="container-page py-10">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {tools.map(tool => (
+        <a
+          class="card flex flex-col gap-2 p-5 transition-shadow hover:shadow-[var(--shadow-lift)]"
+          href={tool.href}
+          {...(tool.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        >
+          <span class="flex items-center gap-2 text-base font-bold text-[var(--color-ink)]">
+            {tool.name}
+            {tool.badge && (
+              <span class="tag bg-[var(--color-brand-soft)] text-[var(--color-brand-dark)]">{tool.badge}</span>
+            )}
+          </span>
+          <span class="text-sm text-[var(--color-ink-soft)]">{tool.desc}</span>
+        </a>
+      ))}
+    </div>
+
+    <p class="mt-6 text-xs text-[var(--color-ink-muted)]">
+      标注「仅校内网」的站点需要连接校园网（或校内 VPN）才能访问；标注「需登录」的站点需要先登录 ECUSTMC 账号。
+    </p>
+  </div>
+</Base>
