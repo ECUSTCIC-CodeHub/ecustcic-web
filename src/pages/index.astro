@@ -1,79 +1,153 @@
 ---
 import Base from '../layouts/Base.astro'
 import HomeFeeds from '../components/HomeFeeds'
+
+const departments = [
+  {
+    name: '技术部',
+    desc: '技术讲座、项目开发、技术比赛，还有一份给全校的指南文档。',
+    href: '/tech/',
+    img: '/img/dept/tech.webp',
+    span: 'md:col-span-7 md:row-span-2'
+  },
+  {
+    name: '服务部',
+    desc: '免费电脑维护与线上问诊，工具箱让报修、编解码、AI 检测一站直达。',
+    href: '/service',
+    img: '/img/dept/service.webp',
+    span: 'md:col-span-5'
+  },
+  {
+    name: '组宣部',
+    desc: '社团运营与宣传的主场：快讯、活动回顾、荣誉证书生成。',
+    href: '/publicity',
+    img: '/img/dept/publicity.webp',
+    span: 'md:col-span-5'
+  },
+  {
+    name: '电竞部',
+    desc: '校内外电竞赛事、游戏交流群，以及一份写在明面上的战绩。',
+    href: '/e-sports',
+    img: '/img/dept/esports.webp',
+    span: 'md:col-span-12'
+  }
+]
+
+const stats = [
+  { value: '1998', unit: '年 3 月', label: '成立时间' },
+  { value: '4', unit: '个', label: '部门' },
+  { value: '70', unit: '个', label: '交流群' },
+  { value: '10+', unit: '项', label: '电竞赛事冠军' }
+]
+
+const tools = [
+  { name: '故障报修', desc: '电脑软硬件问题登记', href: '/service/repair' },
+  { name: '编解码工具', desc: 'BASE64 / URL / Hex / 时间戳', href: '/service/codec' },
+  { name: 'AI 检测', desc: '判断文字更像人还是机器', href: '/service/ai-detect' },
+  { name: '指南文档', desc: '课程攻略与校园网 FAQ', href: '/tech/' }
+]
+
+const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUST · CIC', '工具箱', '指南文档']
 ---
 
 <Base title="华东理工大学计算机信息交流协会 - ECUSTCIC">
-  <section class="border-b border-[var(--color-line)] bg-[var(--color-surface)]">
-    <div class="container-page grid gap-10 py-14 sm:py-20 lg:grid-cols-[1.15fr_1fr] lg:items-center">
-      <div>
-        <p class="eyebrow">ECUST · CIC · SINCE 1998</p>
-        <h1 class="mt-3 text-4xl font-bold tracking-tight text-[var(--color-ink)] sm:text-5xl">
-          华东理工大学<br />计算机信息交流协会
-        </h1>
-        <p class="mt-4 max-w-xl text-lg text-[var(--color-ink-soft)]">
-          服务华理，振兴 IT。技术、服务、组宣、电竞四个部门，二十七年一直在做同一件事：让想学计算机的人找到同伴。
-        </p>
-        <div class="mt-7 flex flex-wrap gap-3">
-          <a class="btn btn-primary" href="/about">了解社团</a>
-          <a class="btn btn-secondary" href="/service">工具箱</a>
-          <a class="btn btn-secondary" href="/tech/">指南文档</a>
-        </div>
+  <section class="night relative isolate overflow-hidden">
+    <div class="night-grid" aria-hidden="true"></div>
+    <div class="night-glow" aria-hidden="true"></div>
+    <div class="night-photo" aria-hidden="true">
+      <img src="/img/dept/tech.webp" alt="" width="1200" height="800" />
+    </div>
+
+    <div class="container-page relative py-16 sm:py-24 lg:py-32">
+      <h1 class="max-w-4xl">
+        <span class="hero-title-kicker">ECUST · CIC · SINCE 1998</span>
+        <span class="block text-base font-semibold tracking-wide text-white/85 sm:text-lg">华东理工大学计算机信息交流协会</span>
+        <span class="hero-title mt-5 block">服务华理<br />振兴 IT</span>
+      </h1>
+      <p class="mt-6 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
+        技术、服务、组宣、电竞四个部门，二十七年一直在做同一件事：让想学计算机的人找到同伴。
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a class="btn btn-night" href="/about">了解社团</a>
+        <a class="btn btn-on-night" href="/service">工具箱</a>
+        <a class="btn btn-on-night" href="/tech/">指南文档</a>
       </div>
 
-      <dl class="grid grid-cols-2 gap-4">
-        <div class="card p-5">
-          <dt class="text-xs font-semibold tracking-wide text-[var(--color-ink-muted)]">成立时间</dt>
-          <dd class="mt-1 text-2xl font-bold text-[var(--color-brand-dark)]">1998<span class="ml-1 text-base font-medium">年 3 月</span></dd>
-        </div>
-        <div class="card p-5">
-          <dt class="text-xs font-semibold tracking-wide text-[var(--color-ink-muted)]">部门</dt>
-          <dd class="mt-1 text-2xl font-bold text-[var(--color-brand-dark)]">4<span class="ml-1 text-base font-medium">个</span></dd>
-        </div>
-        <div class="card p-5">
-          <dt class="text-xs font-semibold tracking-wide text-[var(--color-ink-muted)]">电竞赛事冠军</dt>
-          <dd class="mt-1 text-2xl font-bold text-[var(--color-brand-dark)]">10+<span class="ml-1 text-base font-medium">项</span></dd>
-        </div>
-        <div class="card p-5">
-          <dt class="text-xs font-semibold tracking-wide text-[var(--color-ink-muted)]">交流群</dt>
-          <dd class="mt-1 text-2xl font-bold text-[var(--color-brand-dark)]">70<span class="ml-1 text-base font-medium">个</span></dd>
-        </div>
+      <dl class="mt-14 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-white/15 pt-8 sm:grid-cols-4">
+        {stats.map(item => (
+          <div>
+            <dt class="text-xs font-semibold tracking-wide text-white/65">{item.label}</dt>
+            <dd class="mt-1 text-3xl font-bold text-white sm:text-4xl">
+              {item.value}<span class="ml-1 text-sm font-medium text-white/70">{item.unit}</span>
+            </dd>
+          </div>
+        ))}
       </dl>
     </div>
-  </section>
 
-  <section class="container-page py-12">
-    <div class="mb-6">
-      <p class="eyebrow">DEPARTMENTS</p>
-      <h2 class="mt-1 text-2xl font-bold text-[var(--color-ink)]">我们的部门</h2>
-    </div>
-    <div class="grid gap-4 sm:grid-cols-2">
-      <a class="card p-6 transition-shadow hover:shadow-[var(--shadow-lift)]" href="/tech/">
-        <img src="/img/home/tech.webp" alt="" width="480" height="220" class="mb-4 h-32 w-full rounded-lg object-cover" loading="lazy" />
-        <h3 class="text-lg font-bold text-[var(--color-ink)]">技术部</h3>
-        <p class="mt-1 text-sm text-[var(--color-ink-soft)]">技术讲座、项目开发、技术比赛，还有一份给全校的指南文档。</p>
-      </a>
-      <a class="card p-6 transition-shadow hover:shadow-[var(--shadow-lift)]" href="/service">
-        <img src="/img/home/service.webp" alt="" width="480" height="220" class="mb-4 h-32 w-full rounded-lg object-cover" loading="lazy" />
-        <h3 class="text-lg font-bold text-[var(--color-ink)]">服务部</h3>
-        <p class="mt-1 text-sm text-[var(--color-ink-soft)]">免费电脑维护与线上问诊，工具箱让报修、编解码、AI 检测一站直达。</p>
-      </a>
-      <a class="card p-6 transition-shadow hover:shadow-[var(--shadow-lift)]" href="/publicity">
-        <img src="/img/about/publicity.webp" alt="" width="480" height="220" class="mb-4 h-32 w-full rounded-lg object-cover" loading="lazy" />
-        <h3 class="text-lg font-bold text-[var(--color-ink)]">组宣部</h3>
-        <p class="mt-1 text-sm text-[var(--color-ink-soft)]">社团运营与宣传的主场：快讯、活动回顾、荣誉证书生成。</p>
-      </a>
-      <a class="card p-6 transition-shadow hover:shadow-[var(--shadow-lift)]" href="/e-sports">
-        <img src="/img/about/esports.webp" alt="" width="480" height="220" class="mb-4 h-32 w-full rounded-lg object-cover" loading="lazy" />
-        <h3 class="text-lg font-bold text-[var(--color-ink)]">电竞部</h3>
-        <p class="mt-1 text-sm text-[var(--color-ink-soft)]">校内外电竞赛事、游戏交流群，以及一份写在明面上的战绩。</p>
-      </a>
+    <div class="night-marquee" aria-hidden="true">
+      <div class="night-marquee-track">
+        {[0, 1].map(() => marquee.map(word => <span>{word}</span>))}
+      </div>
     </div>
   </section>
 
-  <section class="border-t border-[var(--color-line)] bg-[var(--color-surface-alt)] py-12">
+  <section class="container-page py-16 sm:py-20">
+    <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+      <div>
+        <p class="eyebrow">DEPARTMENTS</p>
+        <h2 class="mt-2 text-3xl font-bold tracking-tight text-[var(--color-ink)] sm:text-4xl">四个部门，同一件事</h2>
+      </div>
+      <p class="max-w-sm text-sm text-[var(--color-ink-soft)]">从写下第一行代码到修好第一台电脑，每个部门都是一扇门。</p>
+    </div>
+
+    <div class="mt-8 grid gap-4 md:grid-cols-12 md:auto-rows-[15rem]">
+      {departments.map((dept, index) => (
+        <a class={`dept-card ${dept.span}`} href={dept.href}>
+          <img src={dept.img} alt="" width="1200" height="800" loading={index === 0 ? undefined : 'lazy'} />
+          <span class="dept-card-shade" aria-hidden="true"></span>
+          <span class="dept-card-body">
+            <span class="dept-card-index">0{index + 1}</span>
+            <span class="dept-card-name">{dept.name}</span>
+            <span class="dept-card-desc">{dept.desc}</span>
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="container-page pb-16">
+    <p class="eyebrow">TOOLBOX</p>
+    <h2 class="mt-2 text-2xl font-bold text-[var(--color-ink)]">一步直达</h2>
+    <ul class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {tools.map(tool => (
+        <li>
+          <a class="card flex h-full flex-col gap-1 p-5 transition-shadow hover:shadow-[var(--shadow-lift)]" href={tool.href}>
+            <span class="text-base font-bold text-[var(--color-ink)]">{tool.name}</span>
+            <span class="text-sm text-[var(--color-ink-soft)]">{tool.desc}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="border-y border-[var(--color-line)] bg-[var(--color-surface)] py-14">
     <div class="container-page">
       <HomeFeeds client:load />
+    </div>
+  </section>
+
+  <section class="container-page py-16 sm:py-20">
+    <div class="brand-band">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">JOIN US</p>
+        <h2 class="mt-3 text-2xl font-bold sm:text-3xl">七十个交流群，等的就是下一个你</h2>
+        <p class="mt-3 max-w-lg text-sm text-white/80">无论你是刚接触编程的新生，还是已经在写项目的老人，都欢迎来坐坐。</p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a class="btn btn-night" href="/e-sports/detail">查看交流群</a>
+        <a class="btn btn-on-night" href="/publicity#contact">关注我们</a>
+      </div>
     </div>
   </section>
 </Base>
