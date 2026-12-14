@@ -8,6 +8,9 @@ export default defineConfig({
   outDir: './dist',
   publicDir: './public',
   integrations: [react()],
+  redirects: {
+    '/e-sports-detail': '/e-sports/detail/'
+  },
   vite: {
     plugins: [tailwindcss()],
     // 保留历史 VUE_APP_ 变量名与 Vite 的 VITE_ 前缀，两者都会进入客户端产物

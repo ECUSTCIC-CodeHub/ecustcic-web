@@ -47,7 +47,13 @@ function emptyForm(): FormState {
 }
 
 function idFromQuery(): string {
-  return new URLSearchParams(window.location.search).get('id') || ''
+  const fromQuery = new URLSearchParams(window.location.search).get('id')
+  if (fromQuery) return fromQuery
+  // 兼容旧后台地址 /admin/<kind>/<id>/edit
+  const parts = window.location.pathname.split('/').filter(Boolean)
+  const index = parts.indexOf('admin')
+  const segment = parts[index + 2] || ''
+  return segment && segment !== 'new' && segment !== 'edit' ? decodeURIComponent(segment) : ''
 }
 
 export default function ActivityEditor({ kind, mode }: Props) {

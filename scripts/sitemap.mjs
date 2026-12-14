@@ -11,7 +11,14 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const distDir = path.join(root, 'dist')
 const siteUrl = 'https://www.ecustcic.com'
-const EXCLUDE = [/^\/admin\//, /^\/user\//, /^\/service\/(ai-detect|ai-playground|repair|codec)/, /^\/publicity\/certificate\//, /^\/activity\//]
+const EXCLUDE = [
+  /^\/admin\//,
+  /^\/user\//,
+  /^\/service\/(ai-detect|ai-playground|repair|codec)/,
+  /^\/publicity\/certificate\//,
+  /^\/activity\//,
+  /^\/e-sports-detail\//
+]
 
 function collectHtml(dir, prefix = '') {
   const routes = []

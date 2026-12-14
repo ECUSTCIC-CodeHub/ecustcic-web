@@ -4,8 +4,7 @@
  * 1. 为文档站的目录页补 .html 别名（旧链接 /tech/xxx.html 仍在使用）
  * 2. 把 public/tech/ 同步进 dist/tech/
  * 3. 生成 dist/sitemap.xml
- * 4. 生成 dist/sitemap.xml
- * 5. `--with-functions` 时把 edge/cloud functions 一起复制进 dist，供手动部署
+ * 4. `--with-functions` 时把 edge/cloud functions 一起复制进 dist，供手动部署
  */
 import fs from 'node:fs'
 import path from 'node:path'
