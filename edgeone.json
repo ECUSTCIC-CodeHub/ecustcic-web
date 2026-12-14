@@ -4,6 +4,18 @@
   "installCommand": "npm install",
   "rewrites": [
     {
+      "source": "/activity/*",
+      "destination": "/activity/index.html"
+    },
+    {
+      "source": "/admin/activity/:id/edit",
+      "destination": "/admin/activity/edit/index.html"
+    },
+    {
+      "source": "/admin/news/:id/edit",
+      "destination": "/admin/news/edit/index.html"
+    },
+    {
       "source": "/*",
       "destination": "/index.html"
     }

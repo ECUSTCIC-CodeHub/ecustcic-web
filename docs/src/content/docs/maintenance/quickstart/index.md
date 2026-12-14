@@ -212,7 +212,7 @@ dist/
 注意：
 
 - **CI 使用自动构建**：函数由 CLI 从仓库根目录读取，`dist` 只放静态资源；手动只传 `./dist` 时必须先执行 `npm run build`（含函数副本），否则 `/api/*` 会 404
-- **不要删除 `edgeone.json`**：它定义了 `npm run build:edge`、输出目录，以及 `/* → /index.html` 的 SPA 深链回退（否则 `/user/info` 等直接访问会 404）；仓库根目录的该配置不会由当前复制脚本带入 `dist`，目录部署需另行确认回退规则；CI 保持读取根目录配置的自动构建模式
+- **不要删除 `edgeone.json`**：它定义了 `npm run build:edge`、输出目录，以及把 `/activity/*` 改写到 `/activity/index.html`、旧后台 `/admin/<kind>/:id/edit` 改写到对应编辑页、其余未命中路径 `/* → /index.html` 的兜底规则；少了前两条会直接访问活动详情时落到首页；仓库根目录的该配置不会由当前复制脚本带入 `dist`，目录部署需另行确认回退规则；CI 保持读取根目录配置的自动构建模式
 - 未注册的 `/api/*` 会被 SPA 回退接管并返回 HTML（平台行为）；排查接口问题时请直接请求具体路径
 - 只做纯静态托管（Nginx / GitHub Pages）时页面可正常浏览，但没有 `/api/*`，后台管理与动态内容不可用
 

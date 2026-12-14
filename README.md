@@ -82,7 +82,7 @@ npm run docs:dev # 指南文档，默认 http://127.0.0.1:8081/tech/
 ## 部署
 
 - `.cnb.yml`：`master` 推送时自动同步到 Gitee / GitHub，并由 EdgeOne CLI 执行 `npm run build:edge` 部署
-- `edgeone.json`：平台据此决定构建命令（`npm run build:edge`）、输出目录（`dist`）与 SPA 回退（`/*` → `/index.html`）
+- `edgeone.json`：平台据此决定构建命令（`npm run build:edge`）、输出目录（`dist`）与三类改写：动态路由 `/activity/*` 落到 `/activity/index.html`，旧后台地址 `/admin/<kind>/:id/edit` 落到对应编辑页，其余未命中路径走 `/*` → `/index.html` 回退
 - 函数仍在 `cloud-functions/` 与 `edge-functions/`，接口契约见 `API.md`
 
 ## 后端函数说明
