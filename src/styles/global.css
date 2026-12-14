@@ -1,23 +1,26 @@
 @import "tailwindcss";
 
 /* ---------- 设计变量 ----------
-   全站唯一主色来自社团标志的青色系；
-   白底上的 primary 对比度 5.61:1，符合 WCAG AA 正文要求。
-   暗色模式通过覆盖同一组变量实现，图标与文字自动跟随。 */
+   主色取自华东理工大学校徽的华理蓝 #00528e：
+   白底上对比度 8.08:1，白字压其上同为 8.08:1，均满足 WCAG AA。
+   首页 hero 使用更深的夜蓝 --color-brand-night，是全站唯一的深色块。 */
 @theme {
-  --color-brand: #0b7470;
-  --color-brand-dark: #095c59;
-  --color-brand-deep: #07443f;
-  --color-brand-soft: #e6f2f1;
-  --color-brand-tint: #cfe6e4;
+  --color-brand: #00528e;
+  --color-brand-strong: #003f6c;
+  --color-brand-dark: #003f6c;
+  --color-brand-deep: #00284a;
+  --color-brand-soft: #e6eef6;
+  --color-brand-tint: #cbe0f3;
+  --color-brand-bright: #4aa3e8;
+  --color-brand-night: #04182c;
 
-  --color-ink: #16211f;
-  --color-ink-soft: #40514e;
-  --color-ink-muted: #65766f;
+  --color-ink: #0b1b2b;
+  --color-ink-soft: #33475b;
+  --color-ink-muted: #5d7085;
   --color-surface: #ffffff;
-  --color-surface-alt: #f5f8f7;
+  --color-surface-alt: #f2f6fb;
   --color-surface-raised: #ffffff;
-  --color-line: #e2e9e7;
+  --color-line: #dbe5f0;
 
   --color-warn: #8a5300;
   --color-warn-soft: #fdf1dd;
@@ -34,25 +37,26 @@
   --radius-card: 14px;
   --radius-input: 10px;
 
-  --shadow-soft: 0 1px 2px rgba(10, 32, 30, 0.04), 0 6px 20px -12px rgba(10, 32, 30, 0.18);
-  --shadow-lift: 0 2px 4px rgba(10, 32, 30, 0.05), 0 18px 32px -20px rgba(10, 32, 30, 0.28);
+  --shadow-soft: 0 1px 2px rgba(9, 30, 66, 0.04), 0 6px 20px -12px rgba(9, 30, 66, 0.18);
+  --shadow-lift: 0 2px 4px rgba(9, 30, 66, 0.05), 0 18px 32px -20px rgba(9, 30, 66, 0.28);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-brand: #45b3ab;
-    --color-brand-dark: #7ad1ca;
-    --color-brand-deep: #a9e4df;
-    --color-brand-soft: #123230;
-    --color-brand-tint: #18423f;
+    --color-brand: #1f6da8;
+    --color-brand-strong: #185a8c;
+    --color-brand-dark: #9ccbf7;
+    --color-brand-deep: #cfe4fa;
+    --color-brand-soft: #102741;
+    --color-brand-tint: #17395c;
 
-    --color-ink: #e7efee;
-    --color-ink-soft: #b6c6c3;
-    --color-ink-muted: #8a9c98;
-    --color-surface: #0d1615;
-    --color-surface-alt: #111d1b;
-    --color-surface-raised: #142120;
-    --color-line: #22332f;
+    --color-ink: #e6eef7;
+    --color-ink-soft: #b0c2d4;
+    --color-ink-muted: #8fa5ba;
+    --color-surface: #0a1726;
+    --color-surface-alt: #0e1d2e;
+    --color-surface-raised: #102336;
+    --color-line: #1d3348;
 
     --color-warn: #f0b862;
     --color-warn-soft: #2a2011;
@@ -133,7 +137,7 @@
   }
 
   .btn-primary:hover {
-    background: var(--color-brand-dark);
+    background: var(--color-brand-strong);
   }
 
   .btn-secondary {
@@ -145,6 +149,26 @@
   .btn-secondary:hover {
     border-color: var(--color-brand);
     color: var(--color-brand-dark);
+  }
+
+  .btn-night {
+    background: #ffffff;
+    color: var(--color-brand-night);
+  }
+
+  .btn-night:hover {
+    background: rgba(255, 255, 255, 0.88);
+  }
+
+  .btn-on-night {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+  }
+
+  .btn-on-night:hover {
+    border-color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
   }
 
   .btn:disabled {
@@ -300,11 +324,187 @@
     font-size: 0.75rem;
     font-weight: 600;
   }
+
+  /* ---------- 首页 hero 与夜蓝块 ---------- */
+  .night {
+    background: var(--color-brand-night);
+    color: #ffffff;
+  }
+
+  .night-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 72px 72px;
+    -webkit-mask-image: radial-gradient(120% 95% at 45% 0%, #000 25%, transparent 88%);
+    mask-image: radial-gradient(120% 95% at 45% 0%, #000 25%, transparent 88%);
+    pointer-events: none;
+  }
+
+  .night-glow {
+    position: absolute;
+    top: -28%;
+    right: -12%;
+    width: 62vw;
+    height: 62vw;
+    max-width: 48rem;
+    max-height: 48rem;
+    background: radial-gradient(circle at center, rgba(74, 163, 232, 0.42) 0%, rgba(74, 163, 232, 0.1) 44%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .night-photo {
+    position: absolute;
+    right: -10%;
+    bottom: -18%;
+    width: min(58vw, 40rem);
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    opacity: 0.22;
+    clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.75) 46%, transparent 86%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.75) 46%, transparent 86%);
+    pointer-events: none;
+  }
+
+  .night-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: grayscale(1) contrast(1.05) brightness(0.85);
+  }
+
+  .hero-title {
+    font-size: clamp(2.5rem, 7.6vw, 5.25rem);
+    font-weight: 800;
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-title-kicker {
+    display: block;
+    margin-bottom: 0.9rem;
+    font-size: clamp(0.85rem, 1.6vw, 1rem);
+    font-weight: 600;
+    letter-spacing: 0.34em;
+    color: var(--color-brand-bright);
+  }
+
+  .night-marquee {
+    overflow: hidden;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .night-marquee-track {
+    display: flex;
+    width: max-content;
+    gap: 2.5rem;
+    align-items: center;
+    padding: 0.85rem 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.38);
+    animation: marquee 32s linear infinite;
+  }
+
+  .night-marquee-track span {
+    white-space: nowrap;
+  }
+
+  .dept-card {
+    position: relative;
+    display: flex;
+    min-height: 13rem;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--color-brand-night);
+    text-decoration: none;
+  }
+
+  .dept-card img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: grayscale(1) contrast(1.06);
+    transition: transform 0.5s ease, filter 0.5s ease;
+  }
+
+  .dept-card:hover img,
+  .dept-card:focus-visible img {
+    transform: scale(1.05);
+    filter: grayscale(0) contrast(1.02);
+  }
+
+  .dept-card-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(4, 24, 44, 0.9) 0%, rgba(4, 24, 44, 0.3) 48%, rgba(4, 24, 44, 0.05) 100%);
+  }
+
+  .dept-card-body {
+    position: relative;
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.25rem 1.5rem;
+    color: #ffffff;
+  }
+
+  .dept-card-index {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--color-brand-bright);
+  }
+
+  .dept-card-name {
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  .dept-card-desc {
+    max-width: 26rem;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.78);
+    transition: color 0.18s ease;
+  }
+
+  .brand-band {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 2.5rem;
+    border-radius: var(--radius-card);
+    background: linear-gradient(120deg, var(--color-brand-dark) 0%, var(--color-brand) 55%, #1d6fa5 100%);
+    color: #ffffff;
+  }
+
+  @media (min-width: 640px) {
+    .brand-band {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3rem;
+    }
+  }
 }
 
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
   }
 }
 
