@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro'
+import PageHero from '../../components/PageHero.astro'
+import AiDetect from '../../components/AiDetect'
+---
+
+<Base title="AI 检测助手 - ECUSTCIC" description="判断一段文字更像人工写作还是 AI 生成。" noindex>
+  <PageHero eyebrow="CIC · SERVICE" title="AI 检测助手" description="判断一段文字更像人工写作还是 AI 生成。需登录后使用。" />
+  <div class="container-page max-w-3xl py-10">
+    <AiDetect client:load />
+  </div>
+</Base>

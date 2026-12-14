@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro'
+import PageHero from '../../components/PageHero.astro'
+import AiPlayground from '../../components/AiPlayground'
+---
+
+<Base title="AI 操练场 - ECUSTCIC" description="纯浏览器直连大模型对话试验台：接入自定义 API，配置只保存在你自己的设备上。" noindex>
+  <PageHero eyebrow="CIC · SERVICE" title="AI 操练场" description="纯浏览器直连大模型对话试验台：接入自定义 API，配置只保存在你自己的设备上。" />
+  <div class="container-page py-10">
+    <AiPlayground client:only="react" />
+  </div>
+</Base>
