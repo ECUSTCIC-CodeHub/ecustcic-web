@@ -1,40 +1,35 @@
-# 主站 API 与迁移调用契约
+# 主站 API 与前端调用契约
 
-本文记录 Vue 3.5 / Router 4 / Vuex 4 / Vite 迁移后的前端接入方式，以及 `src/api/` 与当前 EdgeOne 函数中可核对的接口。迁移不引入新的 API 版本前缀，也不替换现有认证协议。以下示例仅说明请求与响应结构，不是本轮线上调用或构建验证记录；历史业务接口未在此全面重写。
+本文记录 Astro 6 + React 19 前端与当前 EdgeOne 函数之间可核对的接口。不引入新的 API 版本前缀，也不替换现有认证协议。以下示例仅说明请求与响应结构，不是线上调用记录。
 
 ## 项目与运行边界
 
-- 主站从根目录 `index.html`、`src/main.js` 启动，使用 `vite.config.mjs`；Node 要求为 `^20.19.0 || >=22.12.0`。
-- `src/views/Admin/` 对应当前主站 `/admin`，随主站一起安装、构建与 lint。早期的 Vue 2 旧后台已删除，不要再引入第二套后台。
-- 文档站使用 VitePress 1.6，依赖装在根目录 `devDependencies`，配置在 `docs/.vitepress/`；生成 `dist/tech/`，公开路径为 `/tech/`。
-- `/api/activity/*` 由 `edge-functions/api/activity/[action].js` 提供；认证、图片、存储管理和检测由 `cloud-functions/api/` 提供。Vite 只构建前端，不执行这些函数。
-
-### 粒子背景迁移说明
-
-粒子画布使用 `display: block` 消除基线间隙造成的容器持续增高；粒子颜色迁移到 `paint.color`，原密度参数映射为新引擎的 `density.width` / `density.height`。这些调整影响前端布局与渲染，不改变 API 请求、认证或 CORS 契约。浏览器回归入口为 `npm run test:browser`，需要浏览器，可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定本机 Chromium；代理回归仍使用 `npm test` 中的本地模拟上游。
+- 主站由 Astro 6 构建，页面在 `src/pages/`，交互组件在 `src/components/`，前端调用封装在 `src/lib/api/`；Node 要求为 `>=22.12.0`。
+- `/admin` 的管理界面在 `src/pages/admin/` 与 `src/components/admin/`：活动、快讯、图片存储与报修单。
+- 指南文档使用 Starlight，配置在 `docs/astro.config.mjs`，内容在 `docs/src/content/docs/`；构建产物写入 `public/tech/` 并同步到 `dist/tech/`，公开路径为 `/tech/`。
+- `/api/activity/*`、`/api/repair/*` 由 `edge-functions/api/` 提供；认证、图片、存储管理和检测由 `cloud-functions/api/` 提供。Astro 只构建前端，不执行这些函数。
+- 旧页面里的签到（`/others/sign`）、OCR（`/others/ocr`）与自助注册/改密页在本仓库没有对应后端函数，重写时已移除，不要当作可用入口。
 
 ## 地址、代理与环境变量
 
 ### 开发与部署
 
-`npm run serve` 启动 Vite，绑定 `127.0.0.1`，默认端口为 5173，实际地址以终端输出为准。普通占用（`EADDRINUSE`）会自动递增端口，`--strictPort` 可禁用递增；权限拒绝（`EACCES`）会直接退出，需另选可用端口。PowerShell 指定端口推荐 `npm.cmd run serve -- --port 8088`，也可使用 `npm run serve "--" --port 8088`；省略分隔符或让 `npm.ps1` 消耗它，会使裸参数 `8088` 被 Vite 当作项目根目录，导致配置未加载和 404。
+`npm run dev`（等同 `npm run serve`）启动 Astro 开发服务器，绑定 `127.0.0.1`，默认端口 5173。`npm run docs:dev` 启动 Starlight 文档服务器，默认 `127.0.0.1:8081`，基路径为 `/tech/`。端口冲突时用 `npm run dev -- --port 8088` 指定。
 
 开发配置将 `/api` 原路径代理到 `https://www.ecustcic.com`，设置 `changeOrigin: true`，没有路径重写，并通过 `ws: true` 转发 `/api` 下的 WebSocket 连接。这个代理会访问线上服务，携带有效认证的写请求可能修改线上数据。
 
 OAuth 回调使用服务端 `${SITE_URL}/api/auth/callback`，不因 Vite 代理自动改为本地地址；当前代理也没有 Cookie 域名或重定向地址改写。不能用“本地公开 API 可读取”推断本地 OAuth 登录已可用。需要调试本地函数或 OAuth 时，应单独配置函数运行环境、回调地址和服务端变量。
 
-`npm run preview` 只预览已有静态产物，不启动函数或提供本地函数数据。生产环境依赖 EdgeOne 的函数路由与 `edgeone.json` 的 SPA 回退。两个外部公告源和 AI Playground 默认直连第三方地址，不经过这个 `/api` 开发代理。
+`npm run preview` 只预览已有静态产物，不启动函数或提供本地函数数据。生产环境依赖 EdgeOne 的函数路由与 `edgeone.json` 的 SPA 回退。两个外部公告源和 AI 操练场默认直连第三方地址，不经过这个 `/api` 开发代理。
 
 ### 主站构建变量
 
 | 名称 | 读取位置 | 默认值 / 行为 |
 |---|---|---|
-| `VUE_APP_AI_FEED_URL` | `src/api/externalFeed.js` | `https://ai.ecustcic.com/api/public/notices` |
-| `VUE_APP_CAMPUS_NOTICE_URL` | `src/api/campusNotice.js` | `https://news.bestzyq.cn/news.json` |
-| `import.meta.env.BASE_URL` | `src/router.js` | Vite 基路径，当前配置未覆盖，主站使用 `/` |
-| `import.meta.env.DEV` | 签到页 | 开发模式选择 `ws://`，其他模式选择 `wss://`；不代表本仓库已提供对应 WebSocket 服务 |
+| `VUE_APP_AI_FEED_URL` | `src/lib/api/externalFeed.ts` | `https://ai.ecustcic.com/api/public/notices` |
+| `VUE_APP_CAMPUS_NOTICE_URL` | `src/lib/api/campusNotice.ts` | `https://news.bestzyq.cn/news.json` |
 
-`envPrefix: ['VITE_', 'VUE_APP_']` 保留旧变量名的暴露能力。代码读取方式为 `import.meta.env.VUE_APP_…`，没有浏览器端 `process.env` 兼容层，也没有把 `VITE_AI_FEED_URL` 自动映射为 `VUE_APP_AI_FEED_URL`。当前两个公告模块只读取表中的旧名称。
+`astro.config.mjs` 的 `vite.envPrefix: ['VITE_', 'VUE_APP_']` 保留旧变量名的暴露能力。代码读取方式为 `import.meta.env.VUE_APP_…`，没有浏览器端 `process.env` 兼容层，也没有把 `VITE_AI_FEED_URL` 自动映射为 `VUE_APP_AI_FEED_URL`。两个公告模块只读取表中的旧名称。
 
 可将公开配置放在根目录 `.env.local`；修改后重启开发服务器，生产配置修改后重新构建。`VITE_` 与 `VUE_APP_` 前缀都可能进入客户端产物，不能用于保存服务端密钥。
 
@@ -64,7 +59,7 @@ Blob 函数使用名为 `activity-covers` 的 store，只处理 `covers/` 前缀
 | 两个公告源 | `GET`、`mode: 'cors'`、`credentials: 'omit'` | 无本站认证；上游需要允许浏览器跨域读取 |
 | AI Playground | 原生 `fetch`，用户填写 Key 时同时发送 Bearer 和 `x-api-key` | 第三方供应商认证与 CORS；不使用本站管理员令牌 |
 
-`src/main.js` 保留 `$ajax` 的 Axios 兼容行为：默认表单编码 `application/x-www-form-urlencoded;charset=UTF-8`，超时 15 秒；存在 Vuex token 时原样写入 `Authorization`，并按 `qs.stringify(..., { indices: false })` 序列化表单。`src/api/` 中的原生 `fetch` 不经过该拦截器。旧表单和签到等历史页面中的调用不意味着本仓库当前函数目录已包含对应后端实现。
+前端全部使用原生 `fetch`，没有全局请求拦截器，也没有 axios/表单编码层。`src/lib/api/http.ts` 统一处理 `ret` 与 HTTP 状态、`Authorization` 头与查询串拼接。
 
 活动、报修、图片、存储函数仅在 `Origin` 匹配 `SITE_URL` 时回显 CORS 来源，允许 `Content-Type, Authorization`；各自 `OPTIONS` 返回 204。AI 检测同样只匹配 `SITE_URL`，额外允许凭证，方法为 `POST, OPTIONS`、请求头为 `Content-Type`。认证函数未提供通用跨域 CORS 响应。不要将开发代理解释为放开服务端 CORS。
 
@@ -72,7 +67,7 @@ Blob 函数使用名为 `activity-covers` 的 store，只处理 `covers/` 前缀
 
 ## 登录与短期管理令牌
 
-实现：`src/api/adminAuth.js`、`cloud-functions/api/auth/[[action]].js`。以下均为 GET，无请求体。
+实现：`src/lib/api/adminAuth.ts`、`cloud-functions/api/auth/[[action]].js`。以下均为 GET，无请求体。
 
 | 路径 | 查询字段与认证 | 响应示例 |
 |---|---|---|
@@ -84,11 +79,11 @@ Blob 函数使用名为 `activity-covers` 的 store，只处理 `covers/` 前缀
 
 回调落地规则：`redirect` 必须是站内相对路径（以单个 `/` 开头，拒绝 `//`、反斜杠、空白字符和站外 URL，长度不超过 512），非可见 ASCII 字符会被百分号编码。显式合法的 `redirect` 优先回跳；`redirect` 缺省或不合法时落到 `/user/info`；回跳地址就是登录页 `/user/login` 时（导航栏直接点登录），按身份改落到 `/admin`（管理员）或 `/user/info`（普通用户）。`me/token` 未登录或会话过期返回 401，例如 `{"ret":1,"msg":"not_logged_in"}`；非管理员兑换令牌返回 403 和 `forbidden`。`token` 回源权限校验失败时返回 401 和 `session_expired`。
 
-管理令牌由服务端签发，有效期 7200 秒；`adminAuth.js` 只在内存缓存，缓存上限 30 分钟并提前 60 秒过期，页面刷新后重新兑换。不写入 localStorage / sessionStorage，不返回皮肤站 access_token。
+管理令牌由服务端签发，有效期 7200 秒；`adminAuth.ts` 只在内存缓存，缓存上限 30 分钟并提前 60 秒过期，页面刷新后重新兑换。不写入 localStorage / sessionStorage，不返回皮肤站 access_token。
 
 ## 活动与快讯
 
-实现：`src/api/edgeActivities.js`、`edge-functions/api/activity/[action].js`。
+实现：`src/lib/api/edgeActivities.ts`、`edge-functions/api/activity/[action].js`。
 
 | 方法与路径 | 请求字段（无特别说明则为查询参数） | 认证 |
 |---|---|---|
@@ -136,7 +131,7 @@ DELETE 成功为 `{"ret":0,"msg":"deleted"}`。无授权访问隐藏列表或管
 
 ## 报修
 
-实现：`edge-functions/api/repair/[action].js`。旧报修后端已不存在，`/api/repair/*` 由该 Edge Function 提供；未命中的路径仍会由 `edgeone.json` 的 SPA 回退返回 `index.html`。
+实现：`src/lib/api/repair.ts`、`edge-functions/api/repair/[action].js`。旧报修后端已不存在，`/api/repair/*` 由该 Edge Function 提供；未命中的路径仍会由 `edgeone.json` 的 SPA 回退返回 `index.html`。
 
 | 方法与路径 | 认证 | 查询字段与请求字段 |
 |---|---|---|
@@ -179,7 +174,7 @@ DELETE 成功为 `{"ret":0,"msg":"deleted"}`。无授权访问隐藏列表或管
 {"ret":0,"data":{"id":1767000000000,"createdAt":"2026-12-07T02:00:00.000Z"}}
 ```
 
-公开接口只回传 `id` 与 `createdAt`，不含姓名、学号、电脑型号、手机号、QQ 号等服务端记录内容。字段校验规则与 `src/utils/formValidation.mjs` 的 `validateRepairForm` 一致，失败返回 400 与中文提示。
+公开接口只回传 `id` 与 `createdAt`，不含姓名、学号、电脑型号、手机号、QQ 号等服务端记录内容。字段校验规则与 `src/lib/utils/formValidation.ts` 的 `validateRepairForm` 一致，失败返回 400 与中文提示。
 
 | HTTP | `code` | `msg` | 场景 |
 |---|---|---|---|
@@ -225,7 +220,7 @@ DELETE 成功为 `{"ret":0,"msg":"deleted"}`。无授权访问隐藏列表或管
 
 ## 图片与存储管理
 
-实现：`src/api/upload.js`、`src/api/storage.js`、`cloud-functions/api/activity-image.js`、`cloud-functions/api/storage.js`。
+实现：`src/lib/api/upload.ts`、`src/lib/api/storage.ts`、`cloud-functions/api/activity-image.js`、`cloud-functions/api/storage.js`。
 
 | 方法与路径 | 认证 | 请求字段 |
 |---|---|---|
@@ -258,7 +253,7 @@ DELETE 成功为 `{"ret":0,"msg":"deleted","data":{"key":"covers/example.jpg"}}`
 
 ## AI 检测助手
 
-实现：`src/api/aiDetect.js`、`cloud-functions/api/ai-detect.js`。
+实现：`src/lib/api/aiDetect.ts`、`cloud-functions/api/ai-detect.js`。
 
 - 方法与路径：`POST /api/ai-detect`。
 - 认证：有效 `cic_session`，前端使用 `credentials: 'include'`；不以管理员 Bearer 代替登录。
@@ -280,7 +275,7 @@ DELETE 成功为 `{"ret":0,"msg":"deleted","data":{"key":"covers/example.jpg"}}`
 
 ## 外部公告源
 
-实现：`src/api/externalFeed.js`、`src/api/campusNotice.js`。以下均为公开 GET，无请求体、无本站认证，显式不携带 Cookie。示例为前端可解析的数据结构，不是本轮获取的实时数据。
+实现：`src/lib/api/externalFeed.ts`、`src/lib/api/campusNotice.ts`。以下均为公开 GET，无请求体、无本站认证，显式不携带 Cookie。示例为前端可解析的数据结构，不是实时数据。
 
 | 默认地址 | 可覆盖的构建变量 | 前端等待上限 |
 |---|---|---|
@@ -301,9 +296,9 @@ AI 公告源的响应必须包含 `items` 数组；有效条目需有标题、�
 
 前端将日期归一化，校园通知按日期倒序，AI 公告交由调用页面合并排序。网络、超时、CORS 或格式解析失败均降级为空列表。替换上游地址时仍需由上游提供可用的 CORS 响应。
 
-## AI Playground 的直连边界
+## AI 操练场的直连边界
 
-实现：`src/api/aiPlayground.js`。默认 Base URL 为 `https://ai.ecustcic.com/api/v1`，由用户在页面中配置；配置和用户 API Key 可以保存在该浏览器的 localStorage，不属于 `adminAuth.js` 的内存令牌缓存。
+实现：`src/lib/api/aiPlayground.ts`。默认 Base URL 为 `https://ai.ecustcic.com/api/v1`，由用户在页面中配置；配置和用户 API Key 可以保存在该浏览器的 localStorage，不属于 `adminAuth.ts` 的内存令牌缓存。
 
 | 方法与默认路径 | 请求字段 | 认证与响应结构示例 |
 |---|---|---|
@@ -320,6 +315,6 @@ AI 公告源的响应必须包含 `items` 数组；有效条目需有标题、�
 
 ## 内容依据与验证边界
 
-构建与部署说明依据根目录 `package.json`、`vite.config.mjs`、`edgeone.json`、`.cnb.yml`、`docs/.vitepress/config.mjs` 和 `scripts/`；接口说明依据各节列出的实际客户端与函数实现。
+构建与部署说明依据根目录 `package.json`、`astro.config.mjs`、`edgeone.json`、`.cnb.yml`、`docs/astro.config.mjs` 和 `scripts/`；接口说明依据各节列出的实际前端调用封装与函数实现。
 
-命令与接口示例用于说明当前约定，不代表安装、lint、构建、主站 / 文档预览、登录或管理功能已通过验证；验证结论应以对应的实际执行记录为准。
+命令与接口示例用于说明当前约定；实际验证以执行记录为准。

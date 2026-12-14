@@ -8,37 +8,25 @@ title: 本站维护快速入门指南
 
 本站由主站和技术文档子站两部分组成：
 
-- **主站**：基于 Vue 3.5 + Vue Router 4 + Vuex 4 + Bootstrap 4，使用 Vite 7 构建，提供协会介绍、活动公告、电竞赛事、交流群等内容
-- **技术文档子站**：基于 VitePress 1.6 构建（Vue 3 + Vite），提供课程攻略、网络 FAQ、开发教程、维护指南等文档内容，依赖与主站同目录安装，源码与配置在 `docs/`，输出 `dist/tech/` 并部署在 `/tech/` 路径下
+- **主站**：基于 Astro 6（静态输出）+ React 19 + TypeScript + Tailwind CSS 4 构建，页面在 `src/pages/`，交互组件在 `src/components/`，提供协会介绍、活动公告、电竞赛事、交流群与工具箱等内容
+- **指南文档**：基于 Starlight（Astro 文档主题）构建，源码在 `docs/src/content/docs/`，配置在 `docs/astro.config.mjs`，构建产物写入 `public/tech/` 并同步到 `dist/tech/`，部署在 `/tech/` 路径下
 
-`src/views/Admin/` 是当前主站 `/admin` 路由的内容管理页面，随主站迁移，使用皮肤站 OAuth 会话与短期管理令牌。早期的 Vue 2 独立旧后台已从仓库删除，不要再引入第二套后台。
+`src/pages/admin/` 与 `src/components/admin/` 是当前主站 `/admin` 的内容管理界面，使用皮肤站 OAuth 会话与短期管理令牌。早期的 Vue 2 独立旧后台与后续的 Vue 3 版本均已从仓库删除，不要再引入第二套后端。
 
 ## 开发环境与安装
 
-根目录要求 Node.js `^20.19.0 || >=22.12.0`，推荐 Node 22.12 或更高的 22.x；Node 20 分支需至少 20.19。CI 使用 Node 22 容器，需以 `node -v` 确认实际小版本符合要求。
+根目录要求 Node.js `>=22.12.0`。CI 使用 Node 22 容器，需以 `node -v` 确认实际小版本符合要求。
 
 ```sh
 npm ci
 npm run serve
 ```
 
-主站与文档站共用根目录依赖，`npm ci` 会一并安装 `vitepress`，不需要再单独安装文档依赖。主站 Vite 开发服务器绑定 `127.0.0.1`，默认端口为 5173；文档开发服务器默认 8081，实际地址以终端输出为准。
+主站与文档站共用根目录依赖，`npm ci` 会一并安装 Starlight 所需的 `@astrojs/starlight`。主站 Astro 开发服务器绑定 `127.0.0.1`，默认端口 5173（`npm run dev`）；文档开发服务器默认 8081，基路径 `/tech/`（`npm run docs:dev`）。
 
 ### 指定端口与启动排查
 
-PowerShell 中推荐显式使用 `npm.cmd` 并保留 npm 的参数分隔符：
-
-```powershell
-npm.cmd run serve -- --port 8088
-```
-
-也可写成 `npm run serve "--" --port 8088`。其他终端使用 `npm run serve -- --port 8088`。PowerShell 中 `npm` 可能解析到 `npm.ps1` 并消耗未加引号的 `--`，因此只补一个未加引号的分隔符仍可能失败。
-
-不要使用 `npm run serve --port 8088`：`--port` 会被 npm 消费，裸参数 `8088` 被 Vite 解释为项目根目录，从错误目录启动后可能监听默认 5173 并返回 404。npm 打印的实际命令应包含 `vite --host 127.0.0.1 --port 8088`。
-
-普通占用（`EADDRINUSE`）会让 Vite 自动尝试后续端口；需要固定端口时使用 `npm.cmd run serve -- --port 8088 --strictPort`。`listen EACCES` 是绑定被拒绝，Vite 不会自动递增；Windows 独占监听或系统保留端口均可能造成这种情况，应换用可用端口。8088 为示例端口，始终以终端输出为准。
-
-文档开发使用独立服务器：`npm run docs:dev`，默认监听 `127.0.0.1:8081`，可与主站的 5173 并存。需要换端口时用 `npm run docs:dev -- --port 8082`；PowerShell 中改用 `npm.cmd run docs:dev -- --port 8082`。
+需要换端口时用 `npm run dev -- --port 8088`，文档用 `npm run docs:dev -- --port 8082`。端口被占用时 Astro 会直接报错退出，换可用端口即可。8088 为示例端口，始终以终端输出为准。
 
 ## 技术文档子站结构
 
@@ -46,55 +34,51 @@ npm.cmd run serve -- --port 8088
 
 ```
 docs/
-├── .vitepress/
-│   ├── config.mjs       # VitePress 配置（标题、侧边栏、canonical、搜索等）
-│   └── theme/
-│       ├── index.js     # 默认主题扩展入口
-│       └── style.css    # 主色与长链接换行等样式覆盖
+├── astro.config.mjs          # Starlight 配置（标题、侧边栏、/tech/ 基路径等）
 ├── public/
 │   ├── favicon.ico
-│   └── logo-cic.png     # 左上角 logo
-├── learning/
-│   ├── ecust-CourseShare/  # 课程攻略共享计划
-│   ├── library/            # 图书数据库使用方法
-│   ├── ai/                 # 免费大模型 API 网关使用指南
-│   └── nic/                # NIC 域名分发系统使用指南
-├── faq/                    # 网络信息服务 FAQ
-├── dev/
-│   └── EcustMakerTurtorial/  # 游戏开发路径指南
-├── maintenance/
-│   └── quickstart/          # 本指南
-└── index.md               # 文档首页
+│   └── logo-cic.png          # 左上角 logo
+└── src/
+    ├── content.config.ts     # 文档集合定义
+    ├── components/           # 顶部「返回主站」链接
+    ├── styles/custom.css     # 与主站一致的主色
+    └── content/docs/
+        ├── index.md          # 文档首页
+        ├── learning/         # 课程攻略、图书数据库、API 网关、NIC、Dev Voyage
+        ├── faq/              # 网络信息服务 FAQ
+        ├── dev/              # 游戏开发路径指南
+        └── maintenance/      # 本指南
 ```
+
+目录名与文件名统一小写，地址沿用目录式路径：`learning/ecust-courseshare/` → `/tech/learning/ecust-courseshare/`。
 
 ## 修改文档内容
 
-1. 编辑 `docs/` 下对应的 Markdown 文件
-2. 预览：`npm run docs:dev`
-3. 构建并同步到主站：`npm run docs:build`
-4. 验证主站效果：`npm run serve`，访问 `http://127.0.0.1:5173/tech/`（若端口变化，以终端输出为准）
+1. 编辑 `docs/src/content/docs/` 下对应的 Markdown 文件
+2. 预览：`npm run docs:dev`，访问 `http://127.0.0.1:8081/tech/`
+3. 构建：`npm run docs:build`，产物同步到 `public/tech/`
+4. 验证主站效果：`npm run dev`，访问 `http://127.0.0.1:5173/tech/`
 
 ## 添加新文档页面
 
-1. 在 `docs/` 对应目录下创建 Markdown 文件
-2. 在 `docs/.vitepress/config.mjs` 的 `sidebar` 中添加条目
+1. 在 `docs/src/content/docs/` 对应目录下创建 Markdown 文件，frontmatter 至少写 `title`
+2. 在 `docs/astro.config.mjs` 的 `sidebar` 中添加条目
 3. 构建并验证
 
 ## 修改侧边栏
 
-编辑 `docs/.vitepress/config.mjs` 中的 `sidebar` 配置。当前所有板块合并为统一大目录，任何页面都能看到完整的左侧导航。
+编辑 `docs/astro.config.mjs` 中的 `sidebar` 配置。
 
 ## 构建后处理
 
-`npm run docs:build` 会自动运行 `scripts/docs-postbuild.js`，执行以下操作：
+`npm run build:edge` 与 `npm run build` 都会运行 `scripts/postbuild.mjs`：
 
-- 为目录式页面创建 `.html` 副本（兼容两种 URL 格式）
-- 修复"返回主站"和 logo 链接（将 `/tech/` 替换为 `/`，避免硬编码域名）
-- 将 `dist/tech/` 构建产物同步到 `public/tech/`，供 Vite 开发服务器访问；`vite.config.mjs` 的 `docs-html-fallback` 插件会把 `/tech/...` 的目录式地址补成实际文件，否则 Vite 的 HTML 回退只认项目根目录，会返回主站入口
+- 为 `/tech/` 下的目录页补一份同名 `.html` 副本，兼容旧的 `/tech/xxx.html` 链接
+- 把 `public/tech/` 同步进 `dist/tech/`
+- 调用 `scripts/sitemap.mjs` 生成 `dist/sitemap.xml`
+- `npm run build` 额外把 `edge-functions/`、`cloud-functions/` 复制进 `dist/` 并写入极简 `package.json`
 
-随后 `scripts/gen-sitemap.js` 根据主站路由清单和 `dist/tech/` 页面生成 `dist/sitemap.xml`。直接运行 `vitepress build docs` 不会执行这些根目录后处理步骤。
-
-完整构建按「Vite 主站 → VitePress 文档 → 后处理与 sitemap」顺序运行。单独执行 `vite build` 会重建 `dist`，因此需要完整部署产物时应使用 `npm run build:edge` 或 `npm run build`。构建后可用 `npm run preview` 检查静态产物；它不会启动 EdgeOne 函数。
+完整构建按「Astro 主站 → Starlight 文档 → 后处理与 sitemap」顺序运行。构建后可用 `npm run preview` 检查静态产物；它不会启动 EdgeOne 函数。
 
 ## 项目仓库
 
@@ -152,17 +136,17 @@ edge-functions/                 # V8 Edge Functions
 
 #### 修改电竞热门游戏数据
 
-编辑 `/src/data/esportsGames.js` 文件（电竞荣誉数据在 `esportsHonors.js`）。
+编辑 `src/lib/data/esportsGames.ts`（电竞荣誉与媒体报道在 `esportsHonors.ts`，交流群清单在 `qqGroups.ts`）。
 
 #### 交流群信息
 
-交流群列表由飞书多维表格提供（`/e-sports/detail` 页面读取），添加新群或更新群信息请提交[官方表单](https://ecustcic.feishu.cn/share/base/form/shrcn5SJVIvKbkfDZxQsn0djtng)。新群信息需人工审核，非实时同步到网站。
+交流群清单已静态化到 `src/lib/data/qqGroups.ts`（`/e-sports/detail` 页面直接读取，不再在浏览器里请求飞书接口）。添加新群或更新群信息请提交[官方表单](https://ecustcic.feishu.cn/share/base/form/shrcn5SJVIvKbkfDZxQsn0djtng)，审核后手动更新数据文件。
 
 #### AI 检测助手
 
 服务工具箱中的「AI 检测助手」（`/service/ai-detect`）用于判断文本是否由 AI 生成，**必须登录后使用**。
 
-- 前端：`src/views/Service/AiDetect.vue`，入口在 `/service` 工具箱
+- 前端：`src/components/AiDetect.tsx`，入口在 `/service` 工具箱
 - 后端：`POST /api/ai-detect`，校验 `cic_session` 登录会话后转发到 EdgeOne Makers 内置模型 `@makers/zhuque-text`
 - 密钥：在 EdgeOne 控制台 **Makers - Models - API Key** 创建，配置为环境变量 `MAKERS_MODELS_KEY`；密钥只存在服务端，不下发浏览器
 - 限制：单次最多 5000 字；模型调用计入 Makers 每月免费额度
@@ -170,9 +154,9 @@ edge-functions/                 # V8 Edge Functions
 
 ### 主站开发代理与构建变量
 
-Vite 的 `/api` 开发代理将原路径转发到 `https://www.ecustcic.com`（`changeOrigin: true`），不会启动本地 Cloud / Edge Functions，通过 `ws: true` 转发 `/api` 下的 WebSocket 连接，但不启动本地 WebSocket 服务。带有效凭证的写请求可能修改线上数据；OAuth 回调仍由服务端 `SITE_URL` 拼接，代理不等于本地 OAuth 已可用。生产部署依赖 Pages 函数路由，不能依赖 Vite 的开发代理。
+`astro.config.mjs` 的 `vite.server.proxy` 将 `/api` 原路径转发到 `https://www.ecustcic.com`（`changeOrigin: true, ws: true`），不会启动本地 Cloud / Edge Functions。带有效凭证的写请求可能修改线上数据；OAuth 回调仍由服务端 `SITE_URL` 拼接，代理不等于本地 OAuth 已可用。生产部署依赖 Pages 函数路由。
 
-主站用 `import.meta.env` 读取构建变量，`vite.config.mjs` 的 `envPrefix` 同时接受 `VITE_` 和 `VUE_APP_`。目前公告源仍读取旧名称：
+主站用 `import.meta.env` 读取构建变量，`astro.config.mjs` 的 `vite.envPrefix` 同时接受 `VITE_` 和 `VUE_APP_`。目前公告源仍读取旧名称：
 
 | 变量 | 未配置时的地址 |
 |---|---|
@@ -216,10 +200,11 @@ Vite 的 `/api` 开发代理将原路径转发到 `https://www.ecustcic.com`（`
 
 ```
 dist/
-├── index.html           # 主站入口
-├── tech/                # 技术文档（VitePress 产物）
-├── assets/             # Vite 生成的主站静态资源
-└── sitemap.xml         # 主站与文档页面索引
+├── index.html           # 主站首页
+├── <route>/index.html   # 各路由页面（activities、news、service 等）
+├── _astro/              # 打包后的脚本、样式与图片
+├── tech/                # 指南文档（Starlight 产物）
+└── sitemap.xml          # 主站与文档页面索引
 ```
 
 `build:edge` 不把函数复制进 `dist`；平台从仓库根目录打包函数。需要手动 `edgeone pages deploy ./dist` 时改用 `npm run build`，它会把 `edge-functions/`、`cloud-functions/` 和只含 `@edgeone/pages-blob` 的极简 `package.json` 复制进 `dist`。
@@ -254,6 +239,6 @@ server {
 }
 ```
 
-主站与文档站均已使用 Vite，排查 OpenSSL 错误时请以当前的 Vite 配置为准；不要把旧 Vue CLI 的兼容参数带进主站。
+主站由 Astro（底层 Vite 7）构建，排查 OpenSSL / 依赖问题时以当前的 `astro.config.mjs` 与 `package.json` 为准，不要沿用旧 Vue CLI 的兼容参数。
 
 本页按仓库中的脚本与函数实现整理，不代表本轮安装、lint、构建或线上接口已验证通过。接口字段、响应与认证的详细约定见仓库根目录 `API.md`。
