@@ -38,7 +38,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
       href="#main"
       class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[var(--color-brand)] focus:px-4 focus:py-2 focus:text-white"
     >跳到正文</a>
-    <SiteHeader />
+    <SiteHeader client:load />
     <main id="main" class="flex-1">
       <slot />
     </main>
