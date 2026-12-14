@@ -66,9 +66,10 @@ const SAMPLING_PARAMS_UI: SamplingParam[] = [
 
 const PRESETS = ['用一句话介绍一下你自己。', '帮我把这段话润色成更专业的表达：xxx', '写一个 Python 函数，判断字符串是否为回文。']
 
-let messageSeq = Date.now()
-function nextMessageId() {
-  return 'm' + ++messageSeq
+let messageSeq = 0
+function createMessage(message: Omit<Message, 'id' | 'ts'>): Message {
+  messageSeq += 1
+  return { ...message, id: 'm' + messageSeq, ts: Date.now() }
 }
 
 export default function AiPlayground() {
@@ -351,14 +352,12 @@ export default function AiPlayground() {
       if (result.interrupted) setConfigError(result.interrupted)
       setMessages(prev => [
         ...prev,
-        {
-          id: nextMessageId(),
+        createMessage({
           role: 'assistant',
           content: result.content || '（模型返回空内容）',
           reasoning: result.reasoning || '',
-          usage: result.usage || null,
-          ts: Date.now()
-        }
+          usage: result.usage || null
+        })
       ])
     } catch (e) {
       const err = e as Error
@@ -366,14 +365,12 @@ export default function AiPlayground() {
         const part = content.trim()
         setMessages(prev => [
           ...prev,
-          {
-            id: nextMessageId(),
+          createMessage({
             role: 'assistant',
             content: part || '（已停止生成）',
             reasoning,
-            usage: null,
-            ts: Date.now()
-          }
+            usage: null
+          })
         ])
       } else {
         setConfigError(err.message || '请求失败，请检查配置')
@@ -404,7 +401,7 @@ export default function AiPlayground() {
     }
     setConfigError('')
     const images = config.imagesEnabled ? sanitizeImages(config.images) : []
-    setMessages(prev => [...prev, { id: nextMessageId(), role: 'user', content: text, images, ts: Date.now() }])
+    setMessages(prev => [...prev, createMessage({ role: 'user', content: text, images })])
     setInput('')
     generate()
   }
@@ -432,7 +429,7 @@ export default function AiPlayground() {
     const msg = messages[index]
     const isUser = msg.role === 'user'
     const next = messages.slice(0, index + (isUser ? 1 : 0))
-    if (!isUser) next.push({ id: nextMessageId(), role: 'user', content: msg.content, images: msg.images || [], ts: Date.now() })
+    if (!isUser) next.push(createMessage({ role: 'user', content: msg.content, images: msg.images || [] }))
     setMessages(next)
     generate()
   }
@@ -492,11 +489,9 @@ export default function AiPlayground() {
           setMessages(
             data.messages
               .filter((m: Message) => m && (m.role === 'user' || m.role === 'assistant' || m.role === 'system'))
-              .map((m: Message) => ({
-                id: nextMessageId(),
+              .map((m: Message) => createMessage({
                 role: m.role === 'system' ? 'assistant' : m.role,
-                content: String(m.content || ''),
-                ts: Date.now()
+                content: String(m.content || '')
               }))
           )
         }

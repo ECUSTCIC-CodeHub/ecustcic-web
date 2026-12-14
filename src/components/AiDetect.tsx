@@ -12,12 +12,6 @@ function percent(value: number) {
   return (p >= 10 ? p.toFixed(1) : p.toFixed(2)) + '%'
 }
 
-function width(value: number) {
-  const n = Number(value)
-  if (!Number.isFinite(n)) return '0%'
-  return Math.min(Math.max(n, 0), 1) * 100 + '%'
-}
-
 function labelText(label: number) {
   if (label === 1) return 'AI 生成'
   if (label === 2) return '疑似 AI'

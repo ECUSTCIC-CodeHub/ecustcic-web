@@ -6,14 +6,14 @@
   "scripts": {
     "dev": "astro dev --host 127.0.0.1",
     "serve": "astro dev --host 127.0.0.1",
-    "build": "astro build && npm run docs:build && node scripts/postbuild.mjs",
+    "build": "astro build && npm run docs:build && node scripts/postbuild.mjs --with-functions",
     "build:edge": "astro build && npm run docs:build && node scripts/postbuild.mjs",
-    "docs:dev": "astro dev --config docs/astro.config.mjs --root docs --host 127.0.0.1 --port 8081",
-    "docs:build": "astro build --config docs/astro.config.mjs --root docs && node scripts/docs-postbuild.mjs && node scripts/gen-sitemap.mjs",
+    "docs:dev": "astro dev --root docs --host 127.0.0.1 --port 8081",
+    "docs:build": "astro build --root docs",
     "preview": "astro preview --host 127.0.0.1",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "node --test tests/*.test.mjs",
     "test:browser": "node --test --test-concurrency=1 tests/browser/*.test.mjs"
   },
   "engines": {

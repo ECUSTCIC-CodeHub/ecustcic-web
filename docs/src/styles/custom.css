@@ -1,0 +1,19 @@
+/* 与主站共用一套品牌青色；深色模式由 Starlight 自己的变量切换 */
+:root {
+  --sl-color-accent-low: #cfe6e4;
+  --sl-color-accent: #0b7470;
+  --sl-color-accent-high: #07443f;
+  --sl-color-text-accent: #095c59;
+}
+
+:root[data-theme='dark'] {
+  --sl-color-accent-low: #123230;
+  --sl-color-accent: #45b3ab;
+  --sl-color-accent-high: #cdece8;
+  --sl-color-text-accent: #7ad1ca;
+}
+
+/* 长链接与长英文串在窄屏下不撑破内容区 */
+.sl-markdown-content {
+  overflow-wrap: anywhere;
+}

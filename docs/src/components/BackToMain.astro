@@ -1,0 +1,21 @@
+---
+import Default from '@astrojs/starlight/components/SocialIcons.astro'
+---
+
+<div class="flex items-center gap-3">
+  <a href="/" class="back-home">← 返回主站</a>
+  <Default />
+</div>
+
+<style>
+  .back-home {
+    color: var(--sl-color-text-accent);
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .back-home:hover {
+    color: var(--sl-color-white);
+  }
+</style>

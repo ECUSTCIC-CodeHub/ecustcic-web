@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { fetchRepairChallenge, submitRepairOrder, type RepairChallenge } from '../lib/api/repair'
 import { validateRepairForm, type RepairFormErrors, type RepairFormValues } from '../lib/utils/formValidation'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getActivities, deleteActivity, type ContentItem } from '../../lib/api/edgeActivities'
 import { getAdminToken, clearAdminToken } from '../../lib/api/adminAuth'
-import { ArrowUpRight, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 
 interface Props {
   kind: 'activity' | 'news'

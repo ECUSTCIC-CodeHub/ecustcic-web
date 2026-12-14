@@ -110,7 +110,7 @@ export default function StorageList() {
   const filtered = useMemo(() => {
     const kw = keyword.trim().toLowerCase()
     let list = blobs
-    if (onlyUnused && contentsFetched) list = list.filter(item => !isUsed(item.key))
+    if (onlyUnused && contentsFetched) list = list.filter(item => !(usage[item.key] || []).length)
     if (!kw) return list
     return list.filter(item => item.key.toLowerCase().includes(kw))
   }, [blobs, keyword, onlyUnused, contentsFetched, usage])

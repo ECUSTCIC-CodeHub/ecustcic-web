@@ -55,7 +55,7 @@ export default function SiteFooter() {
           </ul>
           <p className="text-xs text-[var(--color-ink-muted)]">
             Copyright © 1998–{year} ECUST-CIC ·{' '}
-            <a className="hover:text-[var(--color-brand-dark)]" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">
+            <a className="hover:text-[var(--color-brand-dark)]" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
               浙ICP备2025169668号-1
             </a>
           </p>
