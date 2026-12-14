@@ -102,7 +102,7 @@ export default function HomeFeeds({
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
-      <section aria-labelledby="home-news">
+      <section aria-labelledby="home-news" className="min-w-0">
         <div className="mb-3 flex items-baseline justify-between">
           <h2 id="home-news" className="text-lg font-bold text-[var(--color-ink)]">快讯</h2>
           <a className="text-sm font-semibold text-[var(--color-brand-dark)] hover:underline" href="/news">查看全部 →</a>
@@ -127,7 +127,7 @@ export default function HomeFeeds({
         )}
       </section>
 
-      <section aria-labelledby="home-activities">
+      <section aria-labelledby="home-activities" className="min-w-0">
         <div className="mb-3 flex items-baseline justify-between">
           <h2 id="home-activities" className="text-lg font-bold text-[var(--color-ink)]">活动更新</h2>
           <a className="text-sm font-semibold text-[var(--color-brand-dark)] hover:underline" href="/activities">查看全部 →</a>
@@ -152,7 +152,7 @@ export default function HomeFeeds({
         )}
       </section>
 
-      <section aria-labelledby="home-campus" className="lg:col-span-2">
+      <section aria-labelledby="home-campus" className="min-w-0 lg:col-span-2">
         <div className="mb-3 flex items-baseline justify-between">
           <h2 id="home-campus" className="text-lg font-bold text-[var(--color-ink)]">校园通知</h2>
           <span className="text-xs text-[var(--color-ink-muted)]">每日 20:30 更新</span>
