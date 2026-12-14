@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getActivities, type ContentItem } from '../lib/api/edgeActivities'
 import { getAiNotices, mergeByDate, type FeedItem } from '../lib/api/externalFeed'
 import { ArrowUpRight } from 'lucide-react'
+import { isExternalLink, safeHref } from '../lib/utils/url'
 
 const FALLBACK_NEWS: FeedItem[] = [
   { id: 'fallback-news-0', title: '荣誉证书领取', date: '2025-07-10', link: '/publicity/certificate' }
@@ -62,8 +63,8 @@ export default function PublicityFeeds() {
               <li key={item.id}>
                 <a
                   className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--color-surface-alt)]"
-                  href={item.link || `/news?id=${item.id}`}
-                  {...(/^https?:\/\//i.test(item.link || '') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  href={safeHref(item.link) || `/news?id=${item.id}`}
+                  {...(isExternalLink(item.link) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 >
                   <span className="w-24 text-xs text-[var(--color-ink-muted)]">{item.date}</span>
                   <span className="flex-1 text-sm font-medium text-[var(--color-ink)]">
@@ -93,11 +94,11 @@ export default function PublicityFeeds() {
               <a
                 key={item.id}
                 className="card overflow-hidden hover:shadow-[var(--shadow-lift)]"
-                href={/^https?:\/\//i.test(item.link || '') ? item.link : item.link || `/activity/${item.id}`}
-                {...(/^https?:\/\//i.test(item.link || '') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                href={safeHref(item.link) || `/activity/${item.id}`}
+                {...(isExternalLink(item.link) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               >
-                {item.cover ? (
-                  <img src={item.cover} alt="" className="aspect-[16/9] w-full object-cover" loading="lazy" />
+                {safeHref(item.cover) ? (
+                  <img src={safeHref(item.cover)} alt="" className="aspect-[16/9] w-full object-cover" loading="lazy" />
                 ) : (
                   <div className="flex aspect-[16/9] items-center justify-center bg-[var(--color-brand-soft)] text-2xl font-bold text-[var(--color-brand-dark)]">
                     {(item.title || '活').slice(0, 1)}

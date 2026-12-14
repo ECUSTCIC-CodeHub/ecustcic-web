@@ -11,11 +11,6 @@ function isAllowedType(type: string) {
   return ALLOWED.indexOf(t) >= 0 || t === 'image/jpg' || t === 'image/pjpeg'
 }
 
-function checkFile(file: File) {
-  if (!isAllowedType(file.type)) throw new Error('仅支持 JPG/PNG/WebP/GIF 图片')
-  if (file.size > MAX_UPLOAD) throw new Error('原图不能超过 20MB')
-}
-
 export function dataUrlToBlob(dataUrl: string): Blob {
   const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl || '')
   if (!match) throw new Error('图片格式错误')
@@ -116,12 +111,12 @@ export async function uploadImage(source: File | Blob | string, token: string): 
   if (typeof source === 'string') {
     raw = dataUrlToBlob(source)
     name = 'image.png'
-    if (!isAllowedType(raw.type)) throw new Error('仅支持 JPG/PNG/WebP/GIF 图片')
   } else {
-    if (source instanceof File) checkFile(source)
     raw = source
     name = (source as File).name || 'image.png'
   }
+  if (!isAllowedType(raw.type)) throw new Error('仅支持 JPG/PNG/WebP/GIF 图片')
+  if (raw.size > MAX_UPLOAD) throw new Error('原图不能超过 20MB')
 
   const prepared = await compressImage(raw, name)
   if (prepared.blob.size > MAX_BYTES) {

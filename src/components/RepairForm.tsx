@@ -40,8 +40,8 @@ export default function RepairForm() {
     setValues(prev => ({ ...prev, [key]: value }))
   }
 
-  async function refreshCaptcha() {
-    if (captchaLoading || submitting) return
+  async function refreshCaptcha(force = false) {
+    if (captchaLoading || (submitting && !force)) return
     setCaptchaLoading(true)
     try {
       const data = await fetchRepairChallenge()
@@ -86,13 +86,16 @@ export default function RepairForm() {
       setSuccess(result)
     } catch (e) {
       const err = e as { code?: string; message?: string }
+      // 先解除提交态：refreshCaptcha 的互斥依赖它，否则验证码不会重新拉取
+      setSubmitting(false)
       if (err.code === 'captcha_required') {
         setCaptcha(null)
         setCaptchaAnswer('')
         setCaptchaHint(err.message || '请在填写验证码后重新提交')
-        await refreshCaptcha()
+        await refreshCaptcha(true)
       } else if (err.code === 'captcha_invalid') {
-        await refreshCaptcha()
+        setCaptchaAnswer('')
+        await refreshCaptcha(true)
         setErrorText(err.message || '验证码不正确，请重新填写')
       } else {
         setErrorText(err.message || '服务似乎暂时不可用呢!')
@@ -192,7 +195,7 @@ export default function RepairForm() {
                 value={captchaAnswer}
                 onChange={e => setCaptchaAnswer(e.target.value)}
               />
-              <button type="button" className="btn btn-secondary" onClick={refreshCaptcha} disabled={captchaLoading}>
+              <button type="button" className="btn btn-secondary" onClick={() => refreshCaptcha()} disabled={captchaLoading}>
                 {captchaLoading ? '加载中…' : '换一题'}
               </button>
             </div>

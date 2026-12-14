@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getActivityDetail, type ContentItem } from '../lib/api/edgeActivities'
 import { renderMarkdown } from '../lib/utils/markdown'
+import { isExternalLink, safeHref } from '../lib/utils/url'
 import { ArrowUpRight } from 'lucide-react'
 
 function idFromLocation(): string {
@@ -68,6 +69,9 @@ export default function ActivityDetail() {
     )
   }
 
+  const cover = safeHref(activity.cover)
+  const link = safeHref(activity.link)
+
   return (
     <article>
       {preview && (
@@ -83,9 +87,9 @@ export default function ActivityDetail() {
         </p>
       </header>
 
-      {activity.cover && (
+      {cover && (
         <img
-          src={activity.cover}
+          src={cover}
           alt=""
           className="mt-6 w-full rounded-[var(--radius-card)] border border-[var(--color-line)]"
           loading="lazy"
@@ -105,12 +109,11 @@ export default function ActivityDetail() {
       </div>
 
       <footer className="mt-10 flex flex-wrap items-center gap-3 border-t border-[var(--color-line)] pt-6 text-sm">
-        {activity.link && (
+        {link && (
           <a
             className="btn btn-primary"
-            href={activity.link}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={link}
+            {...(isExternalLink(link) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           >
             前往活动页面 <ArrowUpRight size={15} aria-hidden="true" />
           </a>

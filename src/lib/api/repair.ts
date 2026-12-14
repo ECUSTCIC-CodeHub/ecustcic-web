@@ -103,7 +103,7 @@ export function batchUpdateRepairOrders({ ids = [], status }: { ids: (number | s
 
 export function batchDeleteRepairOrders(ids: (number | string)[], token: string): Promise<BatchResult> {
   requireAdminToken(token)
-  const query = ids.length ? `?ids=${ids.join(',')}` : ''
+  const query = ids.length ? `?${new URLSearchParams({ ids: ids.join(',') })}` : ''
   return requestJson<BatchResult>(`${BASE}/batch${query}`, {
     method: 'DELETE',
     headers: authHeaders(token)

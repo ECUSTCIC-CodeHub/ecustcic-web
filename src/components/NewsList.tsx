@@ -3,12 +3,9 @@ import { getActivities, getActivityDetail, type ContentItem } from '../lib/api/e
 import { getAiNotices, mergeByDate, type FeedItem } from '../lib/api/externalFeed'
 import { renderMarkdown } from '../lib/utils/markdown'
 import { ArrowUpRight, ChevronDown, ChevronUp } from 'lucide-react'
+import { isExternalLink, safeHref } from '../lib/utils/url'
 
 type NewsEntry = (ContentItem | FeedItem) & { source?: string }
-
-function isExternal(link: string) {
-  return /^https?:\/\//i.test(link || '')
-}
 
 function isAiItem(item: NewsEntry): item is FeedItem {
   return item.source === 'ai'
@@ -37,9 +34,11 @@ export default function NewsList() {
   useEffect(() => {
     loadLocal()
     let alive = true
-    getAiNotices().then(list => {
-      if (alive) setAiNews(list)
-    })
+    getAiNotices()
+      .then(list => {
+        if (alive) setAiNews(list)
+      })
+      .catch(() => {})
     return () => {
       alive = false
     }
@@ -141,11 +140,11 @@ export default function NewsList() {
 
         return (
           <li key={key} id={`news-${key}`}>
-            {item.link ? (
+            {safeHref(item.link) ? (
               <a
                 className={rowClass}
-                href={item.link}
-                {...(isExternal(item.link) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                href={safeHref(item.link)}
+                {...(isExternalLink(item.link) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               >
                 {heading}
                 <ArrowUpRight size={15} className="shrink-0 text-[var(--color-ink-muted)]" aria-hidden="true" />

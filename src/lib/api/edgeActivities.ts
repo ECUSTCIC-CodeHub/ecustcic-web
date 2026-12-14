@@ -1,4 +1,4 @@
-import { authHeaders, buildQuery, requestJson } from './http'
+import { ApiError, authHeaders, buildQuery, requestJson } from './http'
 
 const BASE = '/api/activity'
 
@@ -76,11 +76,12 @@ export async function saveActivity(payload: SaveContentPayload, adminToken: stri
 
 export async function deleteActivity(id: string | number, adminToken: string): Promise<void> {
   if (typeof adminToken !== 'string' || !adminToken) throw new Error('管理员凭证无效，请重新登录后再试')
-  await fetch(`${BASE}/detail${buildQuery({ id })}`, {
+  const res = await fetch(`${BASE}/detail${buildQuery({ id })}`, {
     method: 'DELETE',
     headers: authHeaders(adminToken)
-  }).then(async res => {
-    const data = await res.json().catch(() => ({ ret: 1, msg: '响应解析失败' }))
-    if (!res.ok || data.ret !== 0) throw new Error(data.msg || `请求失败 (${res.status})`)
   })
+  const data = await res.json().catch(() => ({ ret: 1, msg: '响应解析失败' }))
+  if (!res.ok || data.ret !== 0) {
+    throw new ApiError(data.msg || `请求失败 (${res.status})`, res.status, data.code)
+  }
 }

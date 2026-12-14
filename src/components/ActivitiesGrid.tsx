@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getActivities, type ContentItem } from '../lib/api/edgeActivities'
 import { ArrowUpRight, Search } from 'lucide-react'
-
-function isExternal(link: string) {
-  return /^https?:\/\//i.test(link || '')
-}
+import { isExternalLink, safeHref } from '../lib/utils/url'
 
 function coverFallback(item: ContentItem) {
   return (item.title || '活').slice(0, 1)
@@ -72,8 +69,9 @@ export default function ActivitiesGrid() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map(item => {
-            const external = isExternal(item.link)
-            const href = external ? item.link : item.link || `/activity/${item.id}`
+            const safeLink = safeHref(item.link)
+            const external = isExternalLink(safeLink)
+            const href = safeLink || `/activity/${item.id}`
             return (
               <a
                 key={item.id}

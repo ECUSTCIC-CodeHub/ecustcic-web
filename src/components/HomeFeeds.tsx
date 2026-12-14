@@ -4,6 +4,7 @@ import type { FeedItem as MergedFeedItem } from '../lib/api/externalFeed'
 import { getAiNotices, mergeByDate, type FeedItem } from '../lib/api/externalFeed'
 import { getCampusNotices, type CampusNotice } from '../lib/api/campusNotice'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
+import { isExternalLink, safeHref } from '../lib/utils/url'
 
 interface Props {
   initialActivities?: ContentItem[]
@@ -21,10 +22,6 @@ function Loading() {
   )
 }
 
-function isExternal(link: string) {
-  return /^https?:\/\//i.test(link || '')
-}
-
 function FeedRow({
   date,
   title,
@@ -38,7 +35,8 @@ function FeedRow({
   link: string
   prefix?: string
 }) {
-  const external = isExternal(link)
+  const safe = safeHref(link) || link
+  const external = isExternalLink(safe)
   const content = (
     <>
       <span className="w-20 shrink-0 text-xs text-[var(--color-ink-muted)] tabular-nums sm:w-24">{date || '—'}</span>
@@ -59,11 +57,11 @@ function FeedRow({
   const className =
     'flex items-center gap-3 rounded-xl border border-transparent bg-[var(--color-surface)] px-3 py-2.5 transition-colors hover:border-[var(--color-line)] hover:bg-[var(--color-surface-raised)]'
   return external ? (
-    <a className={className} href={link} target="_blank" rel="noopener noreferrer">
+    <a className={className} href={safe} target="_blank" rel="noopener noreferrer">
       {content}
     </a>
   ) : (
-    <a className={className} href={link}>
+    <a className={className} href={safe}>
       {content}
     </a>
   )
