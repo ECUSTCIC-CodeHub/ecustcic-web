@@ -30,8 +30,13 @@ export default function SiteHeader() {
   const [me, setMe] = useState<Me | null>(null)
   const [checked, setChecked] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const pathname = typeof window === 'undefined' ? '/' : window.location.pathname
+  // 路径在客户端取：SSR 阶段拿不到 location，直接渲染会导致水合后高亮停在首页
+  const [pathname, setPathname] = useState('')
   const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setPathname(window.location.pathname)
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -57,9 +62,7 @@ export default function SiteHeader() {
     return () => document.removeEventListener('click', onDocClick)
   }, [])
 
-  const loginHref = `/api/auth/login?redirect=${encodeURIComponent(
-    typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search
-  )}`
+  const loginHref = `/api/auth/login?redirect=${encodeURIComponent(pathname || '/')}`
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-surface)_88%,transparent)] backdrop-blur">
