@@ -1,0 +1,10 @@
+---
+import Base from '../../../layouts/Base.astro'
+import AdminApp from '../../../components/admin/AdminApp'
+---
+
+<Base title="编辑 - ECUSTCIC" noindex>
+  <div class="container-page max-w-6xl py-10">
+    <AdminApp client:only="react" view="activity-editor" kind="activity" mode="edit" />
+  </div>
+</Base>
