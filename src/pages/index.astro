@@ -202,6 +202,7 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
     let lastX = 0
     let lastY = 0
     hero.addEventListener('pointermove', event => {
+      if (reducedMotion.matches) return
       lastX = event.clientX
       lastY = event.clientY
       if (frame) return
