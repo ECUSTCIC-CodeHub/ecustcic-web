@@ -36,7 +36,7 @@ const departments = [
 ]
 
 const stats = [
-  { value: '1998', unit: '年', label: '成立时间' },
+  { value: '1998', unit: '年 3 月', label: '成立时间' },
   { value: '4', unit: '个', label: '部门' },
   { value: '70', unit: '个', label: '交流群' },
   { value: '10+', unit: '项', label: '电竞冠军荣誉' }
@@ -150,26 +150,28 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
     </ul>
   </section>
 
-  <section class="border-y border-[var(--color-line)] bg-[var(--color-surface)] py-14">
-    <div class="container-page">
-      <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p class="eyebrow">E-SPORTS</p>
-          <h2 class="mt-1 text-2xl font-bold text-[var(--color-ink)]">写在明面上的战绩</h2>
+  {honors.length > 0 && (
+    <section class="border-y border-[var(--color-line)] bg-[var(--color-surface)] py-14">
+      <div class="container-page">
+        <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p class="eyebrow">E-SPORTS</p>
+            <h2 class="mt-1 text-2xl font-bold text-[var(--color-ink)]">写在明面上的战绩</h2>
+          </div>
+          <a class="text-sm font-semibold text-[var(--color-brand-dark)] hover:underline" href="/e-sports">查看全部 →</a>
         </div>
-        <a class="text-sm font-semibold text-[var(--color-brand-dark)] hover:underline" href="/e-sports">查看全部 →</a>
+        <div class="grid gap-4 sm:grid-cols-3">
+          {honors.map(item => (
+            <article class="honor-card">
+              <span class="honor-year">{item.year}</span>
+              <span class="honor-award">{item.award}</span>
+              <span class="honor-event">{item.event} · {item.game}</span>
+            </article>
+          ))}
+        </div>
       </div>
-      <div class="grid gap-4 sm:grid-cols-3">
-        {honors.map(item => (
-          <article class="honor-card">
-            <span class="honor-year">{item.year}</span>
-            <span class="honor-award">{item.award}</span>
-            <span class="honor-event">{item.event} · {item.game}</span>
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
+    </section>
+  )}
 
   <section class="border-b border-[var(--color-line)] bg-[var(--color-surface)] py-14">
     <div class="container-page">
@@ -194,15 +196,20 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
 
 <script>
   const hero = document.querySelector<HTMLElement>('[data-hero]')
-  if (hero && window.matchMedia('(pointer: fine)').matches) {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  if (hero && !reducedMotion.matches && window.matchMedia('(pointer: fine)').matches) {
     let frame = 0
+    let lastX = 0
+    let lastY = 0
     hero.addEventListener('pointermove', event => {
+      lastX = event.clientX
+      lastY = event.clientY
       if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
         const rect = hero.getBoundingClientRect()
-        hero.style.setProperty('--spot-x', `${((event.clientX - rect.left) / rect.width) * 100}%`)
-        hero.style.setProperty('--spot-y', `${((event.clientY - rect.top) / rect.height) * 100}%`)
+        hero.style.setProperty('--spot-x', `${((lastX - rect.left) / rect.width) * 100}%`)
+        hero.style.setProperty('--spot-y', `${((lastY - rect.top) / rect.height) * 100}%`)
       })
     })
   }

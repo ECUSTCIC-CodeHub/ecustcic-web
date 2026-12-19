@@ -337,7 +337,6 @@
     border-radius: 50%;
     filter: blur(70px);
     pointer-events: none;
-    will-change: transform;
   }
 
   .hero-blob-a {
@@ -414,6 +413,16 @@
     mix-blend-mode: overlay;
     pointer-events: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  @media (max-width: 640px) {
+    .hero-blob {
+      filter: blur(44px);
+    }
+
+    .hero-noise {
+      display: none;
+    }
   }
 
   .hero-inner {
@@ -544,6 +553,7 @@
 
   /* ---------- 首页终端卡 ---------- */
   .term {
+    margin: 0;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 16px;
@@ -752,12 +762,14 @@
   }
 
   .honor-award {
+    overflow-wrap: anywhere;
     font-size: 1.05rem;
     font-weight: 700;
     color: var(--color-ink);
   }
 
   .honor-event {
+    overflow-wrap: anywhere;
     font-size: 0.85rem;
     color: var(--color-ink-soft);
   }
@@ -878,5 +890,17 @@
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .hero-enter,
+  .term-line {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+
+  .hero-blob,
+  .hero-stars {
+    animation: none !important;
   }
 }

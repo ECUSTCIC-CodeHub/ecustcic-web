@@ -11,14 +11,17 @@ const lines = [
 ]
 ---
 
-<div class="term" aria-hidden="true">
-  <div class="term-bar">
+<figure class="term">
+  <figcaption class="sr-only">
+    社团速览：华东理工大学计算机信息交流协会，下设技术部、服务部、组宣部、电竞部四个部门，共有 70 个交流群。
+  </figcaption>
+  <div class="term-bar" aria-hidden="true">
     <span class="term-dot"></span>
     <span class="term-dot"></span>
     <span class="term-dot"></span>
     <span class="ml-2">cic@ecust ~</span>
   </div>
-  <div class="term-body">
+  <div class="term-body" aria-hidden="true">
     {lines.map((line, index) => (
       <div class={`term-line ${line.cmd ? 'term-cmd' : 'term-out'}`} style={`--i:${index}`}>
         {line.cmd && <span class="term-prompt">$ </span>}
@@ -26,4 +29,4 @@ const lines = [
       </div>
     ))}
   </div>
-</div>
+</figure>
