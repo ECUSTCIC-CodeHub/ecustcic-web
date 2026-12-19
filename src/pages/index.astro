@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro'
 import HomeFeeds from '../components/HomeFeeds'
+import HomeTerminal from '../components/HomeTerminal.astro'
+import { achievements } from '../lib/data/esportsHonors'
 
 const departments = [
   {
@@ -34,7 +36,7 @@ const departments = [
 ]
 
 const stats = [
-  { value: '1998', unit: '年 3 月', label: '成立时间' },
+  { value: '1998', unit: '年', label: '成立时间' },
   { value: '4', unit: '个', label: '部门' },
   { value: '70', unit: '个', label: '交流群' },
   { value: '10+', unit: '项', label: '电竞冠军荣誉' }
@@ -47,38 +49,52 @@ const tools = [
   { name: '指南文档', desc: '课程攻略与校园网 FAQ', href: '/tech/' }
 ]
 
+const honors = [...achievements]
+  .sort((a, b) => String(b.year).localeCompare(String(a.year), 'zh-Hans-CN', { numeric: true }))
+  .slice(0, 3)
+
 const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUST · CIC', '工具箱', '指南文档']
 ---
 
 <Base title="华东理工大学计算机信息交流协会 - ECUSTCIC">
-  <section class="night relative isolate overflow-hidden">
-    <div class="night-grid" aria-hidden="true"></div>
-    <div class="night-glow" aria-hidden="true"></div>
-    <div class="night-photo" aria-hidden="true">
-      <img src="/img/dept/tech.webp" alt="" width="1200" height="800" />
-    </div>
+  <section class="hero" data-hero>
+    <div class="hero-blob hero-blob-a" aria-hidden="true"></div>
+    <div class="hero-blob hero-blob-b" aria-hidden="true"></div>
+    <div class="hero-blob hero-blob-c" aria-hidden="true"></div>
+    <div class="hero-stars" aria-hidden="true"></div>
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="hero-spot" aria-hidden="true"></div>
+    <div class="hero-noise" aria-hidden="true"></div>
 
-    <div class="container-page relative py-16 sm:py-24 lg:py-32">
-      <h1 class="max-w-4xl">
-        <span class="hero-title-kicker">ECUST · CIC · SINCE 1998</span>
-        <span class="block text-base font-semibold tracking-wide text-white/85 sm:text-lg">华东理工大学计算机信息交流协会</span>
-        <span class="hero-title mt-5 block">服务华理<br />振兴 IT</span>
-      </h1>
-      <p class="mt-6 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
-        技术、服务、组宣、电竞四个部门，从 1998 年一直做同一件事：让想学计算机的人找到同伴。
-      </p>
-      <div class="mt-8 flex flex-wrap gap-3">
-        <a class="btn btn-night" href="/about">了解社团</a>
-        <a class="btn btn-on-night" href="/service">工具箱</a>
-        <a class="btn btn-on-night" href="/tech/">指南文档</a>
+    <div class="container-page hero-inner">
+      <div>
+        <p class="hero-badge hero-enter" style="--d:0">
+          <span class="hero-badge-dot"></span>ECUST · CIC · SINCE 1998
+        </p>
+        <h1 class="mt-6 hero-enter" style="--d:1">
+          <span class="block text-base font-semibold tracking-wide text-white/80 sm:text-lg">华东理工大学计算机信息交流协会</span>
+          <span class="hero-display mt-4 block">服务华理<br /><span class="hero-grad">振兴 IT</span></span>
+        </h1>
+        <p class="hero-lead mt-6 hero-enter" style="--d:2">
+          技术、服务、组宣、电竞四个部门，从 1998 年一直做同一件事：让想学计算机的人找到同伴。
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3 hero-enter" style="--d:3">
+          <a class="btn btn-night" href="/about">了解社团</a>
+          <a class="btn btn-on-night" href="/service">工具箱</a>
+          <a class="btn btn-on-night" href="/tech/">指南文档</a>
+        </div>
       </div>
 
-      <dl class="mt-14 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-white/15 pt-8 sm:grid-cols-4">
+      <div class="hero-aside hero-enter" style="--d:2">
+        <HomeTerminal />
+      </div>
+
+      <dl class="hero-stats hero-enter" style="--d:4">
         {stats.map(item => (
-          <div>
-            <dt class="text-xs font-semibold tracking-wide text-white/65">{item.label}</dt>
-            <dd class="mt-1 text-3xl font-bold text-white sm:text-4xl">
-              {item.value}<span class="ml-1 text-sm font-medium text-white/70">{item.unit}</span>
+          <div class="hero-stat">
+            <dt class="hero-stat-label">{item.label}</dt>
+            <dd class="hero-stat-value">
+              {item.value}<span class="ml-1 text-sm font-semibold text-white/70">{item.unit}</span>
             </dd>
           </div>
         ))}
@@ -108,7 +124,10 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
           <span class="dept-card-shade" aria-hidden="true"></span>
           <span class="dept-card-body">
             <span class="dept-card-index">0{index + 1}</span>
-            <span class="dept-card-name">{dept.name}</span>
+            <span class="dept-card-name">
+              {dept.name}
+              <span class="dept-card-arrow" aria-hidden="true">→</span>
+            </span>
             <span class="dept-card-desc">{dept.desc}</span>
           </span>
         </a>
@@ -122,7 +141,7 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
     <ul class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {tools.map(tool => (
         <li>
-          <a class="card flex h-full flex-col gap-1 p-5 transition-shadow hover:shadow-[var(--shadow-lift)]" href={tool.href}>
+          <a class="tool-card" href={tool.href}>
             <span class="text-base font-bold text-[var(--color-ink)]">{tool.name}</span>
             <span class="text-sm text-[var(--color-ink-soft)]">{tool.desc}</span>
           </a>
@@ -133,6 +152,27 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
 
   <section class="border-y border-[var(--color-line)] bg-[var(--color-surface)] py-14">
     <div class="container-page">
+      <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p class="eyebrow">E-SPORTS</p>
+          <h2 class="mt-1 text-2xl font-bold text-[var(--color-ink)]">写在明面上的战绩</h2>
+        </div>
+        <a class="text-sm font-semibold text-[var(--color-brand-dark)] hover:underline" href="/e-sports">查看全部 →</a>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-3">
+        {honors.map(item => (
+          <article class="honor-card">
+            <span class="honor-year">{item.year}</span>
+            <span class="honor-award">{item.award}</span>
+            <span class="honor-event">{item.event} · {item.game}</span>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="border-b border-[var(--color-line)] bg-[var(--color-surface)] py-14">
+    <div class="container-page">
       <HomeFeeds client:load />
     </div>
   </section>
@@ -141,7 +181,7 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
     <div class="brand-band">
       <div>
         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">JOIN US</p>
-        <h2 class="mt-3 text-2xl font-bold sm:text-3xl">七十个交流群，等的就是下一个你</h2>
+        <h2 class="brand-band-title mt-3">七十个交流群，等的就是下一个你</h2>
         <p class="mt-3 max-w-lg text-sm text-white/80">无论你是刚接触编程的新生，还是已经在写项目的老人，都欢迎来坐坐。</p>
       </div>
       <div class="flex flex-wrap gap-3">
@@ -151,3 +191,19 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
     </div>
   </section>
 </Base>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('[data-hero]')
+  if (hero && window.matchMedia('(pointer: fine)').matches) {
+    let frame = 0
+    hero.addEventListener('pointermove', event => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        const rect = hero.getBoundingClientRect()
+        hero.style.setProperty('--spot-x', `${((event.clientX - rect.left) / rect.width) * 100}%`)
+        hero.style.setProperty('--spot-y', `${((event.clientY - rect.top) / rect.height) * 100}%`)
+      })
+    })
+  }
+</script>
