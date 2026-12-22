@@ -14,6 +14,7 @@
   --color-brand-night: #04182c;
 
   --color-ink: #0b1b2b;
+  --color-on-night: #f2f8ff;
   --color-ink-soft: #33475b;
   --color-ink-muted: #5d7085;
   --color-surface: #ffffff;
@@ -668,7 +669,13 @@
   .dept-card-shade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(4, 24, 44, 0.94) 0%, rgba(4, 24, 44, 0.82) 26%, rgba(4, 24, 44, 0.56) 48%, rgba(4, 24, 44, 0.2) 72%, rgba(4, 24, 44, 0.04) 100%);
+    background: linear-gradient(to top, rgba(4, 24, 44, 0.95) 0%, rgba(4, 24, 44, 0.86) 30%, rgba(4, 24, 44, 0.6) 52%, rgba(4, 24, 44, 0.22) 76%, rgba(4, 24, 44, 0.04) 100%);
+  }
+
+  @media (max-width: 400px) {
+    .dept-card-shade {
+      background: linear-gradient(to top, rgba(4, 24, 44, 0.96) 0%, rgba(4, 24, 44, 0.92) 32%, rgba(4, 24, 44, 0.76) 52%, rgba(4, 24, 44, 0.42) 70%, rgba(4, 24, 44, 0.12) 86%, rgba(4, 24, 44, 0) 100%);
+    }
   }
 
   .dept-card-body {
@@ -687,7 +694,7 @@
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.2em;
-    color: #f2f8ff;
+    color: var(--color-on-night);
   }
 
   .dept-card-name {
@@ -881,6 +888,14 @@
     background:
       linear-gradient(90deg, rgba(3, 16, 29, 0.94) 0%, rgba(3, 16, 29, 0.88) 24%, rgba(3, 16, 29, 0.6) 42%, rgba(3, 16, 29, 0.12) 62%, rgba(3, 16, 29, 0) 78%),
       linear-gradient(180deg, rgba(3, 16, 29, 0.42) 0%, rgba(3, 16, 29, 0) 18%, rgba(3, 16, 29, 0) 80%, rgba(3, 16, 29, 0.5) 100%);
+  }
+
+  @media (min-width: 1152px) {
+    .climax-veil {
+      background:
+        linear-gradient(90deg, rgba(3, 16, 29, 0.94) 0%, rgba(3, 16, 29, 0.9) calc(50% - 34rem), rgba(3, 16, 29, 0.8) calc(50% - 26rem), rgba(3, 16, 29, 0.56) calc(50% - 14rem), rgba(3, 16, 29, 0.2) calc(50% - 6rem), rgba(3, 16, 29, 0.04) calc(50% + 2rem), rgba(3, 16, 29, 0) calc(50% + 8rem)),
+        linear-gradient(180deg, rgba(3, 16, 29, 0.42) 0%, rgba(3, 16, 29, 0) 18%, rgba(3, 16, 29, 0) 80%, rgba(3, 16, 29, 0.5) 100%);
+    }
   }
 
   @media (max-width: 767px) {
