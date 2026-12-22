@@ -668,7 +668,7 @@
   .dept-card-shade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(4, 24, 44, 0.92) 0%, rgba(4, 24, 44, 0.34) 46%, rgba(4, 24, 44, 0.04) 100%);
+    background: linear-gradient(to top, rgba(4, 24, 44, 0.94) 0%, rgba(4, 24, 44, 0.82) 26%, rgba(4, 24, 44, 0.56) 48%, rgba(4, 24, 44, 0.2) 72%, rgba(4, 24, 44, 0.04) 100%);
   }
 
   .dept-card-body {
@@ -687,7 +687,7 @@
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.2em;
-    color: var(--color-brand-bright);
+    color: #f2f8ff;
   }
 
   .dept-card-name {
@@ -879,8 +879,16 @@
     inset: 0;
     z-index: -2;
     background:
-      radial-gradient(115% 85% at 12% 22%, rgba(4, 24, 44, 0.9) 0%, rgba(4, 24, 44, 0.52) 42%, rgba(4, 24, 44, 0.08) 100%),
-      linear-gradient(180deg, rgba(3, 16, 29, 0.5) 0%, rgba(3, 16, 29, 0) 22%, rgba(3, 16, 29, 0) 70%, rgba(3, 16, 29, 0.62) 100%);
+      linear-gradient(90deg, rgba(3, 16, 29, 0.94) 0%, rgba(3, 16, 29, 0.88) 24%, rgba(3, 16, 29, 0.6) 42%, rgba(3, 16, 29, 0.12) 62%, rgba(3, 16, 29, 0) 78%),
+      linear-gradient(180deg, rgba(3, 16, 29, 0.42) 0%, rgba(3, 16, 29, 0) 18%, rgba(3, 16, 29, 0) 80%, rgba(3, 16, 29, 0.5) 100%);
+  }
+
+  @media (max-width: 767px) {
+    .climax-veil {
+      background:
+        radial-gradient(150% 120% at 10% 34%, rgba(4, 24, 44, 0.92) 0%, rgba(4, 24, 44, 0.8) 40%, rgba(4, 24, 44, 0.45) 68%, rgba(4, 24, 44, 0.12) 88%, rgba(4, 24, 44, 0.04) 100%),
+        linear-gradient(180deg, rgba(3, 16, 29, 0.34) 0%, rgba(3, 16, 29, 0) 20%, rgba(3, 16, 29, 0) 78%, rgba(3, 16, 29, 0.52) 100%);
+    }
   }
 
   .climax-word {
