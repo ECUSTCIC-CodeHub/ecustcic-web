@@ -3,7 +3,7 @@
 /* ---------- 设计变量 ----------
    主色取自华东理工大学校徽的华理蓝 #00528e：
    白底上对比度 8.08:1，白字压其上同为 8.08:1，均满足 WCAG AA。
-   首页 hero 使用更深的夜蓝 --color-brand-night，是全站唯一的深色块。 */
+   首页 hero 与收官段使用更深的夜蓝 --color-brand-night，是全站仅有的两块深色。 */
 @theme {
   --color-brand: #00528e;
   --color-brand-strong: #003f6c;
@@ -721,99 +721,217 @@
     color: rgba(255, 255, 255, 0.78);
   }
 
-  /* ---------- 首页工具卡 ---------- */
-  .tool-card {
+  /* ---------- 首页宗旨宣言（大留白） ---------- */
+  .claim {
+    padding-block: 4.5rem 3.5rem;
+    text-align: center;
+  }
+
+  @media (min-width: 768px) {
+    .claim {
+      padding-block: 5.5rem 4.5rem;
+    }
+  }
+
+  .claim-text {
+    font-size: clamp(1.9rem, 5.2vw, 3.4rem);
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: 0.01em;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  .claim-accent {
+    color: var(--color-brand);
+  }
+
+  .claim-note {
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: var(--color-ink-muted);
+  }
+
+  /* ---------- 首页工具条 ---------- */
+  .tool-strip {
     display: flex;
-    height: 100%;
     flex-direction: column;
-    gap: 0.35rem;
-    padding: 1.25rem;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-card);
-    background: var(--color-surface-raised);
+    gap: 0.9rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .tool-strip-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--color-ink-muted);
+  }
+
+  .tool-strip-list {
+    display: grid;
+    gap: 0.75rem 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (min-width: 640px) {
+    .tool-strip-list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .tool-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding-top: 0.65rem;
+    border-top: 2px solid var(--color-line);
     text-decoration: none;
-    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    transition: border-color 0.2s ease;
   }
 
-  .tool-card:hover,
-  .tool-card:focus-visible {
-    border-color: var(--color-brand);
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lift);
+  .tool-link:hover,
+  .tool-link:focus-visible {
+    border-top-color: var(--color-brand);
   }
 
-  /* ---------- 首页战绩卡 ---------- */
-  .honor-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 1.35rem;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-card);
-    background: var(--color-surface-raised);
-    box-shadow: var(--shadow-soft);
-  }
-
-  .honor-year {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.14em;
-    color: var(--color-brand-dark);
-  }
-
-  .honor-award {
-    overflow-wrap: anywhere;
-    font-size: 1.05rem;
+  .tool-link-name {
+    font-size: 0.95rem;
     font-weight: 700;
     color: var(--color-ink);
   }
 
-  .honor-event {
-    overflow-wrap: anywhere;
-    font-size: 0.85rem;
-    color: var(--color-ink-soft);
+  .tool-link:hover .tool-link-name,
+  .tool-link:focus-visible .tool-link-name {
+    color: var(--color-brand-dark);
   }
 
-  /* ---------- 首页加入色带 ---------- */
-  .brand-band {
+  .tool-link-desc {
+    font-size: 0.78rem;
+    color: var(--color-ink-muted);
+  }
+
+  /* ---------- 首页战绩清单 ---------- */
+  .honor-list {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .honor-row {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0.2rem 1rem;
+    align-items: baseline;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 768px) {
+    .honor-row {
+      grid-template-columns: 5.5rem 14rem minmax(0, 1fr);
+      gap: 1rem;
+    }
+  }
+
+  .honor-row-year {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    color: var(--color-brand-dark);
+  }
+
+  .honor-row-award {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+
+  .honor-row-event {
+    grid-column: 1 / -1;
+    font-size: 0.82rem;
+    color: var(--color-ink-muted);
+  }
+
+  @media (min-width: 768px) {
+    .honor-row-event {
+      grid-column: auto;
+    }
+  }
+
+  /* ---------- 首页收官高潮段 ---------- */
+  .climax {
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    gap: 1.75rem;
-    padding: 2.5rem;
-    border-radius: 20px;
-    background: linear-gradient(120deg, var(--color-brand-strong) 0%, var(--color-brand) 100%);
+    background: #03101d;
     color: #ffffff;
   }
 
-  .brand-band::after {
-    content: "";
+  .climax-bg {
     position: absolute;
-    top: -60%;
-    right: -8%;
+    inset: 0;
+    z-index: -3;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(1.05) contrast(1.05);
+  }
+
+  .climax-veil {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background:
+      radial-gradient(115% 85% at 12% 22%, rgba(4, 24, 44, 0.94) 0%, rgba(4, 24, 44, 0.66) 46%, rgba(4, 24, 44, 0.24) 100%),
+      linear-gradient(180deg, rgba(3, 16, 29, 0.82) 0%, rgba(3, 16, 29, 0) 26%, rgba(3, 16, 29, 0) 66%, rgba(3, 16, 29, 0.88) 100%);
+  }
+
+  .climax-word {
+    position: absolute;
+    right: -0.05em;
+    bottom: -0.26em;
     z-index: -1;
-    width: 26rem;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 68%);
-  }
-
-  .brand-band-title {
-    font-size: clamp(1.65rem, 3.4vw, 2.25rem);
+    font-size: clamp(5rem, 19vw, 15rem);
     font-weight: 800;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.09);
+    pointer-events: none;
+    user-select: none;
   }
 
-  @media (min-width: 640px) {
-    .brand-band {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-      padding: 3rem;
+  .climax-inner {
+    position: relative;
+    padding-block: 5.5rem 6.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .climax-inner {
+      padding-block: 9rem 10rem;
     }
+  }
+
+  .climax-kicker {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    color: #a9d6fa;
+  }
+
+  .climax-title {
+    font-size: clamp(2.1rem, 6.2vw, 4.25rem);
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .climax-lead {
+    max-width: 30rem;
+    margin-top: 1.15rem;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: rgba(255, 255, 255, 0.82);
   }
 
 }

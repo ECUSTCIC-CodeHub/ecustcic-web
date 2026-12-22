@@ -3,10 +3,10 @@ import Base from '../layouts/Base.astro'
 import PageHero from '../components/PageHero.astro'
 
 const departments = [
-  { name: '技术部', desc: '技术讲座、项目开发、技术比赛', href: '/tech/', img: '/img/dept/tech.webp' },
-  { name: '服务部', desc: '电脑软硬件问题处理、疑难解答', href: '/service', img: '/img/dept/service.webp' },
-  { name: '组宣部', desc: '微信公众号、QQ 等平台的运营', href: '/publicity', img: '/img/dept/publicity.webp' },
-  { name: '电竞部', desc: '校内外电竞比赛、游戏交流', href: '/e-sports', img: '/img/dept/esports.webp' }
+  { name: '技术部', desc: '技术讲座、项目开发、技术比赛', href: '/tech/', img: '/img/dept/tech.webp', w: 1200, h: 800 },
+  { name: '服务部', desc: '电脑软硬件问题处理、疑难解答', href: '/service', img: '/img/dept/service.webp', w: 900, h: 600 },
+  { name: '组宣部', desc: '微信公众号、QQ 等平台的运营', href: '/publicity', img: '/img/dept/publicity.webp', w: 900, h: 600 },
+  { name: '电竞部', desc: '校内外电竞比赛、游戏交流', href: '/e-sports', img: '/img/dept/esports.webp', w: 1800, h: 389 }
 ]
 
 const honors = [
@@ -65,7 +65,7 @@ const honors = [
       <div class="mt-6 grid gap-4 sm:grid-cols-2">
         {departments.map(dept => (
           <a class="card overflow-hidden transition-shadow hover:shadow-[var(--shadow-lift)]" href={dept.href}>
-            <img src={dept.img} alt="" width="1200" height="800" class="h-40 w-full object-cover" loading="lazy" />
+            <img src={dept.img} alt="" width={dept.w} height={dept.h} class="h-40 w-full object-cover" loading="lazy" />
             <div class="p-5">
               <h3 class="text-lg font-bold text-[var(--color-ink)]">{dept.name}</h3>
               <p class="mt-1 text-sm text-[var(--color-ink-soft)]">{dept.desc}</p>

@@ -10,6 +10,8 @@ const departments = [
     desc: '技术讲座、项目开发、技术比赛，还有一份给全校的指南文档。',
     href: '/tech/',
     img: '/img/dept/tech.webp',
+    imgW: 1200,
+    imgH: 800,
     span: 'md:col-span-7 md:row-span-2'
   },
   {
@@ -17,6 +19,8 @@ const departments = [
     desc: '免费电脑维护与线上问诊，工具箱让报修、编解码、AI 检测一站直达。',
     href: '/service',
     img: '/img/dept/service.webp',
+    imgW: 900,
+    imgH: 600,
     span: 'md:col-span-5'
   },
   {
@@ -24,6 +28,8 @@ const departments = [
     desc: '社团运营与宣传的主场：快讯、活动回顾、荣誉证书生成。',
     href: '/publicity',
     img: '/img/dept/publicity.webp',
+    imgW: 900,
+    imgH: 600,
     span: 'md:col-span-5'
   },
   {
@@ -31,6 +37,8 @@ const departments = [
     desc: '校内外电竞赛事、游戏交流群，以及一份写在明面上的战绩。',
     href: '/e-sports',
     img: '/img/dept/esports.webp',
+    imgW: 1800,
+    imgH: 389,
     span: 'md:col-span-12'
   }
 ]
@@ -108,11 +116,11 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
     </div>
   </section>
 
-  <section class="container-page py-16 sm:py-20">
+  <section class="container-page pt-14 sm:pt-16">
     <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
       <div>
         <p class="eyebrow">DEPARTMENTS</p>
-        <h2 class="mt-2 text-3xl font-bold tracking-tight text-[var(--color-ink)] sm:text-4xl">四个部门，同一件事</h2>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-[var(--color-ink)] sm:text-3xl">四个部门，同一件事</h2>
       </div>
       <p class="max-w-sm text-sm text-[var(--color-ink-soft)]">从写下第一行代码到修好第一台电脑，每个部门都是一扇门。</p>
     </div>
@@ -120,7 +128,7 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
     <div class="mt-8 grid gap-4 md:grid-cols-12 md:auto-rows-[15rem]">
       {departments.map((dept, index) => (
         <a class={`dept-card ${dept.span}`} href={dept.href}>
-          <img src={dept.img} alt="" width="1200" height="800" loading={index === 0 ? undefined : 'lazy'} />
+          <img src={dept.img} alt="" width={dept.imgW} height={dept.imgH} loading={index === 0 ? undefined : 'lazy'} decoding="async" />
           <span class="dept-card-shade" aria-hidden="true"></span>
           <span class="dept-card-body">
             <span class="dept-card-index">0{index + 1}</span>
@@ -135,58 +143,66 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
     </div>
   </section>
 
-  <section class="container-page pb-16">
-    <p class="eyebrow">TOOLBOX</p>
-    <h2 class="mt-2 text-2xl font-bold text-[var(--color-ink)]">一步直达</h2>
-    <ul class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {tools.map(tool => (
-        <li>
-          <a class="tool-card" href={tool.href}>
-            <span class="text-base font-bold text-[var(--color-ink)]">{tool.name}</span>
-            <span class="text-sm text-[var(--color-ink-soft)]">{tool.desc}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
+  <section class="container-page">
+    <div class="claim">
+      <p class="eyebrow">OUR PURPOSE</p>
+      <p class="claim-text mt-3">服务华理，<span class="claim-accent">振兴 IT</span></p>
+      <p class="claim-note mt-4">1998 年 3 月，计算机协会与网络协会合并成立 ECUST-CIC，宗旨至今没变。</p>
+    </div>
+  </section>
+
+  <section class="container-page pb-16 sm:pb-20">
+    <div class="tool-strip">
+      <p class="tool-strip-label">TOOLBOX · 一步直达</p>
+      <ul class="tool-strip-list">
+        {tools.map(tool => (
+          <li>
+            <a class="tool-link" href={tool.href}>
+              <span class="tool-link-name">{tool.name}</span>
+              <span class="tool-link-desc">{tool.desc}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   </section>
 
   {honors.length > 0 && (
-    <section class="border-y border-[var(--color-line)] bg-[var(--color-surface)] py-14">
+    <section class="border-y border-[var(--color-line)] bg-[var(--color-surface)] py-12 sm:py-14">
       <div class="container-page">
-        <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p class="eyebrow">E-SPORTS</p>
-            <h2 class="mt-1 text-2xl font-bold text-[var(--color-ink)]">写在明面上的战绩</h2>
+            <h2 class="mt-1 text-xl font-bold text-[var(--color-ink)] sm:text-2xl">写在明面上的战绩</h2>
           </div>
           <a class="text-sm font-semibold text-[var(--color-brand-dark)] hover:underline" href="/e-sports">查看全部 →</a>
         </div>
-        <div class="grid gap-4 sm:grid-cols-3">
+        <ol class="honor-list">
           {honors.map(item => (
-            <article class="honor-card">
-              <span class="honor-year">{item.year}</span>
-              <span class="honor-award">{item.award}</span>
-              <span class="honor-event">{item.event} · {item.game}</span>
-            </article>
+            <li class="honor-row">
+              <span class="honor-row-year">{item.year}</span>
+              <span class="honor-row-award">{item.award}</span>
+              <span class="honor-row-event">{item.event} · {item.game}</span>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   )}
 
-  <section class="border-b border-[var(--color-line)] bg-[var(--color-surface)] py-14">
-    <div class="container-page">
-      <HomeFeeds client:load />
-    </div>
+  <section class="container-page py-12 sm:py-14">
+    <HomeFeeds client:load />
   </section>
 
-  <section class="container-page py-16 sm:py-20">
-    <div class="brand-band">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">JOIN US</p>
-        <h2 class="brand-band-title mt-3">七十个交流群，等的就是下一个你</h2>
-        <p class="mt-3 max-w-lg text-sm text-white/80">无论你是刚接触编程的新生，还是已经在写项目的老人，都欢迎来坐坐。</p>
-      </div>
-      <div class="flex flex-wrap gap-3">
+  <section class="climax" aria-labelledby="home-join">
+    <img class="climax-bg" src="/img/campus/ecust-field.webp" alt="" width="1920" height="823" loading="lazy" decoding="async" />
+    <div class="climax-veil" aria-hidden="true"></div>
+    <p class="climax-word" aria-hidden="true">JOIN US</p>
+    <div class="container-page climax-inner">
+      <p class="climax-kicker">JOIN US · SINCE 1998</p>
+      <h2 id="home-join" class="climax-title mt-4">七十个交流群，<br />等的就是下一个你</h2>
+      <p class="climax-lead">无论你是刚接触编程的新生，还是已经在写项目的老人，都欢迎来坐坐。</p>
+      <div class="mt-8 flex flex-wrap gap-3">
         <a class="btn btn-night" href="/e-sports/detail">查看交流群</a>
         <a class="btn btn-on-night" href="/publicity#contact">关注我们</a>
       </div>
