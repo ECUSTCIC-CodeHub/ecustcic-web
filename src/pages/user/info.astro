@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro'
+import UserInfo from '../../components/UserInfo'
+---
+
+<Base title="个人信息 - ECUSTCIC" noindex>
+  <div class="container-page max-w-2xl py-14">
+    <h1 class="mb-6 text-2xl font-bold text-[var(--color-ink)]">个人信息</h1>
+    <UserInfo client:load />
+  </div>
+</Base>

@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro'
+import ActivityDetail from '../../components/ActivityDetail'
+---
+
+<Base title="活动详情 - ECUSTCIC" noindex>
+  <div class="container-page max-w-3xl py-10">
+    <nav aria-label="面包屑" class="mb-6 text-sm text-[var(--color-ink-muted)]">
+      <a class="hover:text-[var(--color-brand-dark)]" href="/">首页</a>
+      <span class="mx-2">/</span>
+      <a class="hover:text-[var(--color-brand-dark)]" href="/activities">活动</a>
+    </nav>
+    <ActivityDetail client:load />
+  </div>
+</Base>

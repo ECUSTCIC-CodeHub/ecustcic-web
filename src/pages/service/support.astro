@@ -1,0 +1,65 @@
+---
+import Base from '../../layouts/Base.astro'
+import PageHero from '../../components/PageHero.astro'
+
+const serviceInfo = {
+  workContent: '线下志愿电脑维护、修复工作，线上问诊等',
+  time: '双周周二中午 12:30 至下午 18:30',
+  location: '奉贤校区一食堂门口',
+  serviceScope: [
+    { name: '系统错误定位', type: '系统' },
+    { name: '寝室网络优化', type: '网络' },
+    { name: '计算机散热模块维护', type: '硬件' },
+    { name: '硬件故障的初步定位', type: '硬件' },
+    { name: '操作系统深度清理与安全维护', type: '系统' },
+    { name: '个人服务器技术支持', type: '服务器' },
+    { name: '个人数据迁移与修复（含冷备份）', type: '数据' },
+    { name: '软件安装支持', type: '软件' },
+    { name: '校园网网络问题上报', type: '网络' }
+  ]
+}
+---
+
+<Base title="服务部 - ECUSTCIC" description="服务部提供免费的电脑设备维修服务。">
+  <PageHero eyebrow="CIC · SERVICE" title="服务部" description="服务华理 · 免费维修 · 有问必答" />
+
+  <div class="container-page py-10">
+    <div class="grid gap-8 lg:grid-cols-[1fr_18rem] lg:items-start">
+      <div>
+        <section class="card p-6">
+          <h2 class="text-lg font-bold text-[var(--color-ink)]">我们的服务</h2>
+          <p class="mt-2 text-sm text-[var(--color-ink-soft)]">工作内容：{serviceInfo.workContent}</p>
+          <dl class="mt-4 grid gap-2 text-sm text-[var(--color-ink-soft)] sm:grid-cols-2">
+            <div>
+              <dt class="text-xs text-[var(--color-ink-muted)]">时间</dt>
+              <dd>{serviceInfo.time}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-[var(--color-ink-muted)]">地点</dt>
+              <dd>{serviceInfo.location}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="mt-8">
+          <h2 class="text-lg font-bold text-[var(--color-ink)]">服务范围</h2>
+          <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+            {serviceInfo.serviceScope.map(item => (
+              <li class="card flex items-center justify-between gap-3 px-4 py-3">
+                <span class="text-sm font-medium text-[var(--color-ink)]">{item.name}</span>
+                <span class="tag bg-[var(--color-brand-soft)] text-[var(--color-brand-dark)]">{item.type}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <aside class="card p-6">
+        <h2 class="text-base font-bold text-[var(--color-ink)]">需要维修？</h2>
+        <p class="mt-2 text-sm text-[var(--color-ink-soft)]">服务部提供免费的电脑设备维修服务，先在线上登记问题，再到现场处理。</p>
+        <a class="btn btn-primary mt-4 w-full" href="/service/repair">前往报修</a>
+        <a class="btn btn-secondary mt-2 w-full" href="/service">返回工具箱</a>
+      </aside>
+    </div>
+  </div>
+</Base>

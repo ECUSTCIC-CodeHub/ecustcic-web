@@ -1,0 +1,17 @@
+---
+interface Props {
+  eyebrow?: string
+  title: string
+  description?: string
+}
+
+const { eyebrow, title, description } = Astro.props
+---
+
+<section class="border-b border-[var(--color-line)] bg-[var(--color-surface)]">
+  <div class="container-page py-12 sm:py-16">
+    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+    <h1 class="mt-2 text-3xl font-bold tracking-tight text-[var(--color-ink)] sm:text-4xl">{title}</h1>
+    {description && <p class="mt-3 max-w-2xl text-base text-[var(--color-ink-soft)]">{description}</p>}
+  </div>
+</section>

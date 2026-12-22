@@ -1,0 +1,22 @@
+---
+interface Props {
+  title: string
+  eyebrow?: string
+  href?: string
+  linkText?: string
+}
+
+const { title, eyebrow, href, linkText = '查看全部' } = Astro.props
+---
+
+<div class="mb-5 flex items-end justify-between gap-4">
+  <div>
+    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+    <h2 class="mt-1 text-xl font-bold text-[var(--color-ink)] sm:text-2xl">{title}</h2>
+  </div>
+  {href && (
+    <a class="shrink-0 text-sm font-semibold text-[var(--color-brand-dark)] hover:underline" href={href}>
+      {linkText} →
+    </a>
+  )}
+</div>

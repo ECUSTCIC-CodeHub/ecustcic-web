@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro'
+import PageHero from '../../components/PageHero.astro'
+import RepairForm from '../../components/RepairForm'
+---
+
+<Base title="故障报修 - ECUSTCIC" description="服务部免费电脑设备报修登记。">
+  <PageHero eyebrow="CIC · SERVICE" title="故障报修" description="填写问题描述，服务部会尽快联系你。仅登记必要信息，用于线下维修对接。" />
+  <div class="container-page max-w-3xl py-10">
+    <RepairForm client:load />
+  </div>
+</Base>

@@ -1,0 +1,10 @@
+---
+import Base from '../../layouts/Base.astro'
+import LoginPage from '../../components/LoginPage'
+---
+
+<Base title="登录 - ECUSTCIC" noindex>
+  <div class="container-page max-w-md py-14">
+    <LoginPage client:only="react" />
+  </div>
+</Base>

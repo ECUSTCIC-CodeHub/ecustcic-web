@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro'
+import PageHero from '../components/PageHero.astro'
+import NewsList from '../components/NewsList'
+---
+
+<Base title="快讯 - ECUSTCIC" description="社团通知与近期动态。">
+  <PageHero eyebrow="CIC · NEWS" title="快讯" description="社团通知与近期动态。" />
+  <div class="container-page py-10">
+    <NewsList client:load />
+  </div>
+</Base>
