@@ -131,7 +131,7 @@ export default function SiteHeader() {
           ) : (
             <a
               href={loginHref}
-              className="hidden items-center gap-1.5 rounded-full bg-[var(--color-brand)] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-dark)] sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-full bg-[var(--color-brand)] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-strong)] sm:inline-flex"
             >
               <LogIn size={16} aria-hidden="true" /> 登录
             </a>

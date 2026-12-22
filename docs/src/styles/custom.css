@@ -1,16 +1,16 @@
-/* 与主站共用一套品牌青色；深色模式由 Starlight 自己的变量切换 */
+/* 与主站共用一套华理蓝；深色模式由 Starlight 自己的变量切换 */
 :root {
-  --sl-color-accent-low: #cfe6e4;
-  --sl-color-accent: #0b7470;
-  --sl-color-accent-high: #07443f;
-  --sl-color-text-accent: #095c59;
+  --sl-color-accent-low: #cbe0f3;
+  --sl-color-accent: #00528e;
+  --sl-color-accent-high: #00284a;
+  --sl-color-text-accent: #003f6c;
 }
 
 :root[data-theme='dark'] {
-  --sl-color-accent-low: #123230;
-  --sl-color-accent: #45b3ab;
-  --sl-color-accent-high: #cdece8;
-  --sl-color-text-accent: #7ad1ca;
+  --sl-color-accent-low: #102741;
+  --sl-color-accent: #1f6da8;
+  --sl-color-accent-high: #cfe4fa;
+  --sl-color-text-accent: #9ccbf7;
 }
 
 /* 长链接与长英文串在窄屏下不撑破内容区 */
