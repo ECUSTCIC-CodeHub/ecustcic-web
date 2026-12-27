@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright'
 import { dev } from 'astro'
+import { findPort } from '../../scripts/dev-port.mjs'
 
 let server
 let browser
 let origin
 
 before(async () => {
-  server = await dev({ root: process.cwd(), logLevel: 'silent', server: { host: '127.0.0.1', port: 4391 } })
+  server = await dev({ root: process.cwd(), logLevel: 'silent', server: { host: '127.0.0.1', port: await findPort(4391) } })
   origin = `http://127.0.0.1:${server.address.port}`
   browser = await chromium.launch({
     headless: true,

@@ -14,7 +14,9 @@
 
 ### 开发与部署
 
-`npm run dev`（等同 `npm run serve`）启动 Astro 开发服务器，绑定 `127.0.0.1`，默认端口 5173。`npm run docs:dev` 启动 Starlight 文档服务器，默认 `127.0.0.1:8081`，基路径为 `/tech/`。端口冲突时用 `npm run dev -- --port 8088` 指定。
+开发服务器默认绑定 `127.0.0.1`。`npm run dev`（等同 `npm run serve`）从 5173 开始选择主站端口，`npm run docs:dev` 从 8081 开始选择指南端口。遇到端口占用或系统拒绝监听时，启动脚本会继续尝试后续端口。可用 `npm run dev:all -- --port 8088` 指定起始端口，以终端输出为准。
+
+`npm run dev:all` 同时启动两个站点。浏览器通过主站端口访问 `/` 和 `/tech/`，主站将指南页面、相关开发资源和指南热更新连接转发至本机的 Starlight 服务。此代理只用于联合开发，生产环境仍由静态文件提供指南。
 
 开发配置将 `/api` 原路径代理到 `https://www.ecustcic.com`，设置 `changeOrigin: true`，没有路径重写，并通过 `ws: true` 转发 `/api` 下的 WebSocket 连接。这个代理会访问线上服务，携带有效认证的写请求可能修改线上数据。
 

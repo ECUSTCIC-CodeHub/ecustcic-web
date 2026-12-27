@@ -44,9 +44,10 @@
 
 ```sh
 npm ci
-npm run dev      # 主站，默认 http://127.0.0.1:5173
-npm run docs:dev # 指南文档，默认 http://127.0.0.1:8081/tech/
+npm run dev:all  # 同时预览主站和指南
 ```
+
+默认访问 [主站](http://127.0.0.1:5173/) 和 [指南](http://127.0.0.1:5173/tech/)。遇到端口占用或系统拒绝监听时会自动换端口，以终端输出为准。运行 `npm run dev:all -- --port 8088` 可指定起始端口。
 
 `/api` 请求由开发服务器代理到 `https://www.ecustcic.com`，联调写操作会打到线上，注意。
 
@@ -54,8 +55,9 @@ npm run docs:dev # 指南文档，默认 http://127.0.0.1:8081/tech/
 
 | 命令 | 说明 |
 |---|---|
-| `npm run dev` | 主站开发服务器 |
-| `npm run docs:dev` | 指南文档开发服务器 |
+| `npm run dev` | 单独启动主站，从 5173 开始选择端口 |
+| `npm run docs:dev` | 单独启动指南，从 8081 开始选择端口 |
+| `npm run dev:all` | 同时启动主站和指南文档，通过主站 `/tech/` 访问指南 |
 | `npm run build:edge` | 主站 + 文档构建，供平台部署使用 |
 | `npm run build` | 在上者基础上把函数复制进 `dist/`，用于手动部署 |
 | `npm run preview` | 预览构建产物 |

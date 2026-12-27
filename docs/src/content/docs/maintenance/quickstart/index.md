@@ -19,14 +19,16 @@ title: 本站维护快速入门指南
 
 ```sh
 npm ci
-npm run serve
+npm run dev:all
 ```
 
-主站与文档站共用根目录依赖，`npm ci` 会一并安装 Starlight 所需的 `@astrojs/starlight`。主站 Astro 开发服务器绑定 `127.0.0.1`，默认端口 5173（`npm run dev`）；文档开发服务器默认 8081，基路径 `/tech/`（`npm run docs:dev`）。
+主站与文档站共用根目录依赖。运行 `npm run dev:all` 后，在同一个端口访问主站 `/` 和指南 `/tech/`。默认地址为 `http://127.0.0.1:5173/` 和 `http://127.0.0.1:5173/tech/`，指南服务由主站代理。
+
+只改主站时可用 `npm run dev`，默认从 5173 开始选择端口。只改指南时可用 `npm run docs:dev`，默认从 8081 开始选择端口。
 
 ### 指定端口与启动排查
 
-需要换端口时用 `npm run dev -- --port 8088`，文档用 `npm run docs:dev -- --port 8082`。端口被占用时 Astro 会直接报错退出，换可用端口即可。8088 为示例端口，始终以终端输出为准。
+可用 `npm run dev:all -- --port 8088` 指定联合预览的起始端口，单独启动时也可传入相同参数。启动脚本会先探测端口，遇到占用或 Windows 权限拒绝时自动尝试后续端口。始终以终端输出为准。
 
 ## 技术文档子站结构
 
@@ -55,9 +57,9 @@ docs/
 ## 修改文档内容
 
 1. 编辑 `docs/src/content/docs/` 下对应的 Markdown 文件
-2. 预览：`npm run docs:dev`，访问 `http://127.0.0.1:8081/tech/`
+2. 预览：`npm run docs:dev`，访问终端输出的 `/tech/` 地址
 3. 构建：`npm run docs:build`，产物同步到 `public/tech/`
-4. 验证主站效果：`npm run dev`，访问 `http://127.0.0.1:5173/tech/`
+4. 同时验证主站和文档站：`npm run dev:all`，访问终端输出的主站地址和 `/tech/` 路径
 
 ## 添加新文档页面
 
