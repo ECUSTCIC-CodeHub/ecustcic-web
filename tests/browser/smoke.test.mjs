@@ -22,14 +22,17 @@ after(async () => {
   await server?.stop()
 })
 
-async function open(t, path) {
+async function open(t, path, activities = []) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
   t.after(() => context.close())
   await context.route('**/*', route => {
     const url = new URL(route.request().url())
     if (url.origin === origin && !url.pathname.startsWith('/api/')) return route.continue()
     if (url.pathname === '/api/auth/me') return route.fulfill({ json: { ret: 0, data: null } })
-    if (url.pathname === '/api/activity/all') return route.fulfill({ json: { ret: 0, data: { activities: [], total: 0 } } })
+    if (url.pathname === '/api/activity/all') {
+      const items = url.searchParams.get('kind') === 'activity' ? activities : []
+      return route.fulfill({ json: { ret: 0, data: { activities: items, total: items.length } } })
+    }
     return route.fulfill({ json: { ret: 0, data: {} } })
   })
   const page = await context.newPage()
@@ -48,6 +51,24 @@ test('首页首屏与导航高亮，无运行时错误', { timeout: 60000 }, asy
   )
   assert.deepEqual(active, ['关于'])
   assert.deepEqual(errors, [])
+})
+
+test('组宣页在手机和桌面上为荣誉证书保留一致的板块间距', { timeout: 60000 }, async t => {
+  const activity = { id: 1, title: '校园开放日活动回顾', date: '2026-09-01' }
+  for (const items of [[], [activity]]) {
+    const { page, errors } = await open(t, '/publicity', items)
+    await page.getByText(items.length ? activity.title : '暂无活动记录。').waitFor()
+    const section = name => page.locator('main section').filter({ has: page.getByRole('heading', { name, exact: true }) })
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 844 })
+      const [review, certificate, contact] = await Promise.all(
+        ['活动回顾', '荣誉证书', '加入我们'].map(name => section(name).boundingBox())
+      )
+      assert.equal(certificate.y - (review.y + review.height), 40)
+      assert.equal(contact.y - (certificate.y + certificate.height), 40)
+    }
+    assert.deepEqual(errors, [])
+  }
 })
 
 test('编解码工具按 URL 参数切换工具', { timeout: 60000 }, async t => {
