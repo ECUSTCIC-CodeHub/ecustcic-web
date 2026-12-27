@@ -7,6 +7,11 @@ node_modules
 # 文档站构建产物（由 docs/ 生成，无需入库）
 /public/tech/
 
+# 旧版 VitePress 缓存和本地 Live2D 模型
+/.vitepress/cache/
+/docs/.vitepress/cache/
+/public/live2d/model/
+
 # 文档
 *.doc
 *.docx
