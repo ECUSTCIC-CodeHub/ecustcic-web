@@ -7,7 +7,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 
 export default [
   {
-    ignores: ['dist/**', 'docs/**', 'public/**', 'node_modules/**', '.astro/**', 'cloud-functions/**', 'edge-functions/**']
+    ignores: ['dist/**', 'docs/**', 'public/**', 'node_modules/**', '.astro/**', '.edgeone/**', 'cloud-functions/**', 'edge-functions/**']
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
