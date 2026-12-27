@@ -2,27 +2,28 @@
 title: 华东理工大学课程攻略共享计划
 ---
 
-<div align="center">
-  <img src="./logo.png" width="300px" alt="ECUST-CourseShare">
-  <h1>华东理工大学课程攻略共享计划</h1>
+<div class="course-share">
 
-  <p>
-    <a href="https://github.com/tianyilt/ecust-CourseShare">项目仓库</a>
-    /
-    <a href="https://ecust-courseshare.github.io/">项目网站</a>
-    /
-    <a href="https://cnb.cool/ecustcic/ecust-CourseShare">CNB镜像</a>
-    /
-    <a href="https://gitcode.com/ecust/ecust-CourseShare">Gitcode镜像</a>
-  </p>
-  
-  <img src="https://img.shields.io/github/stars/tianyilt/ecust-CourseShare?style=flat">
-  <img src="https://img.shields.io/github/contributors/tianyilt/ecust-CourseShare">
-  <img src="https://img.shields.io/github/repo-size/tianyilt/ecust-CourseShare">
+![ECUST-CourseShare](./logo.png)
+
+[项目仓库](https://github.com/tianyilt/ecust-CourseShare) / [项目网站](https://ecust-courseshare.github.io/) / [CNB 镜像](https://cnb.cool/ecustcic/ecust-CourseShare) / [Gitcode 镜像](https://gitcode.com/ecust/ecust-CourseShare)
+
+<div class="project-badges">
+  <a href="https://github.com/tianyilt/ecust-CourseShare/stargazers"><span>星标</span><img alt="GitHub 星标数" width="68" height="20" src="https://img.shields.io/github/stars/tianyilt/ecust-CourseShare?style=flat"></a>
+  <a href="https://github.com/tianyilt/ecust-CourseShare/graphs/contributors"><span>贡献者</span><img alt="项目贡献者数" width="100" height="20" src="https://img.shields.io/github/contributors/tianyilt/ecust-CourseShare"></a>
+  <a href="https://github.com/tianyilt/ecust-CourseShare"><span>仓库大小</span><img alt="仓库大小" width="106" height="20" src="https://img.shields.io/github/repo-size/tianyilt/ecust-CourseShare"></a>
+</div>
 </div>
 
+<script>
+  for (const badge of document.querySelectorAll('.project-badges img')) {
+    const show = () => badge.previousElementSibling?.remove()
+    if (badge.naturalWidth) show()
+    else badge.addEventListener('load', show, { once: true })
+  }
+</script>
+
 > [!NOTE]
->
 > 本项目以[浙江大学课程攻略共享计划](https://github.com/QSCTech/zju-icicles)为模板，致力于构建共建共治共享的华理课程攻略共享库，在这里你可以找到各种课程的资料。
 >
 > 如果对您有帮助，别忘了 star 哦！
@@ -48,9 +49,8 @@ title: 华东理工大学课程攻略共享计划
 第一阶段是在 QQ 群里，完成了，但是年级之间交流很少，加之文件存储麻烦，资料在传递中消散。第二阶段转向网盘，由于多人共同编辑不方便、无法控制版本、长期更新很依赖于单个管理员，网盘难以承载长久更新的重量。如今的第三阶段，受到 GitHub 上众多相关项目的启发，将目光投向 GitHub。这里能用目录清楚地组织文件，Readme 标注每个目录的说明，还具备方便协作的 Issue 和 Pull Request 功能。
 
 ## 内容及使用方法
->
+
 > [!NOTE]
->
 > 推荐使用电脑端浏览
 
 - 历年试卷
@@ -186,7 +186,6 @@ Issue、PR、纠错、资料、选课/考试攻略，完全欢迎！大家的关
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)
 
 > [!IMPORTANT]
->
 > 资料仅供参考，请自己判断其适用性。
 >
 > 我们非常重视版权保护，如有侵权内容，请在 issues 下指出，我们将会很快删除，非常感谢。

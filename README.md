@@ -77,6 +77,7 @@ npm run dev:all  # 同时预览主站和指南
 ## 文档站约定
 
 - 文档源文件在 `docs/src/content/docs/`，目录名与文件名全小写
+- 用 frontmatter 的 `title` 设置页面标题，正文从二级标题开始。提示块支持 GitHub 的 `> [!NOTE]`、`> [!IMPORTANT]` 等语法
 - 二级路径示例：`learning/ecust-courseshare/` → `/tech/learning/ecust-courseshare/`
 - 新增文档后记得在 `docs/astro.config.mjs` 的 `sidebar` 里补条目
 - 图片放同目录，Markdown 里用相对路径引用

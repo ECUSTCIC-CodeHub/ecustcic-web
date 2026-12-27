@@ -2,8 +2,6 @@
 title: 免费大模型 API 网关
 ---
 
-# 免费大模型 API 网关
-
 为方便大家进行 AI 学习与项目开发，社团搭建了 API 网关，现已面向校内同学开放。
 
 🔗 **控制台地址**：<https://ai.ecustcic.com>
@@ -79,7 +77,7 @@ title: 免费大模型 API 网关
    验证成功后，**必须重新同步 OIDC**，否则权限无法生效。
    操作路径：在左侧菜单栏中，点击 **"同步 OIDC"** 按钮。
 
-::: warning 重要提示
+:::caution[重要提示]
 - 验证状态有**有效期**，过期后需重复上述步骤。
 - 如遇验证失败，请检查网络是否为校内环境，或联系管理员。
 :::
@@ -148,7 +146,7 @@ Claude Code 是 Anthropic 推出的 AI 编程助手命令行工具。
 }
 ```
 
-::: tip 说明
+:::tip[说明]
 - `ANTHROPIC_BASE_URL` 填写到 `/api` 即可，Claude Code 会自动拼接 `/v1/messages`
 - 如果需要使用性能更强的模型，将 `ANTHROPIC_MODEL` 改为 `deepseek-v4-pro` 或 `deepseek-v4-pro[1m]`
 - 也可以在 Claude Code 中通过 `/model` 命令切换模型
@@ -171,7 +169,7 @@ Reasonix 是一款以 DeepSeek 为原生后端的终端编程 Agent。设计围�
 }
 ```
 
-::: tip 说明
+:::tip[说明]
 - `baseUrl` 填写 `https://ai.ecustcic.com/api/v1`
 - 可以先使用真实DeepSeek API过配置教程，设置完成后修改配置文件
 - 如果需要使用性能更强的模型，将 `model` 改为 `deepseek-v4-pro`

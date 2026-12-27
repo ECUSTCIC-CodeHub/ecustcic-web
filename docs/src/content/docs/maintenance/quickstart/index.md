@@ -2,8 +2,6 @@
 title: 本站维护快速入门指南
 ---
 
-# 本站维护快速入门指南
-
 ## 关于本站
 
 本站由主站和技术文档子站两部分组成：
@@ -63,7 +61,7 @@ docs/
 
 ## 添加新文档页面
 
-1. 在 `docs/src/content/docs/` 对应目录下创建 Markdown 文件，frontmatter 至少写 `title`
+1. 在 `docs/src/content/docs/` 对应目录下创建 Markdown 文件，在 frontmatter 中填写 `title`。Starlight 会自动生成一级标题，正文从二级标题开始
 2. 在 `docs/astro.config.mjs` 的 `sidebar` 中添加条目
 3. 构建并验证
 

@@ -2,8 +2,6 @@
 title: Dev Voyage 开发技能教程
 ---
 
-# Dev Voyage 开发技能教程
-
 协会 CodeHub 维护的开发技能教程站，覆盖计算机基础、全栈开发、AI 原理与项目实战，仓库开源，欢迎直接提 PR。
 
 🔗 **站点地址**：<https://s.mc.ecustcic.com/>

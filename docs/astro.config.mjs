@@ -1,5 +1,7 @@
 import { defineConfig } from 'astro/config'
+import { unified } from '@astrojs/markdown-remark'
 import starlight from '@astrojs/starlight'
+import { remarkAlert } from 'remark-github-blockquote-alert'
 
 export default defineConfig({
   site: 'https://www.ecustcic.com',
@@ -7,12 +9,14 @@ export default defineConfig({
   outDir: '../public/tech',
   trailingSlash: 'always',
   build: { format: 'directory' },
+  markdown: { processor: unified({ remarkPlugins: [remarkAlert] }) },
   integrations: [
     starlight({
       title: 'CIC 指南',
       description: '华理计算机信息交流协会资料库',
       favicon: '/favicon.ico',
-      logo: { src: './public/logo-cic.png', alt: 'ECUST-CIC' },
+      logo: { src: './public/logo-cic.png', alt: '返回 ECUST-CIC 主站首页', replacesTitle: true },
+      routeMiddleware: './src/starlightRouteData.ts',
       defaultLocale: 'root',
       locales: {
         root: { label: '简体中文', lang: 'zh-CN' }

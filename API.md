@@ -6,7 +6,7 @@
 
 - 主站由 Astro 6 构建，页面在 `src/pages/`，交互组件在 `src/components/`，前端调用封装在 `src/lib/api/`；Node 要求为 `>=22.12.0`。
 - `/admin` 的管理界面在 `src/pages/admin/` 与 `src/components/admin/`：活动、快讯、图片存储与报修单。
-- 指南文档使用 Starlight，配置在 `docs/astro.config.mjs`，内容在 `docs/src/content/docs/`；构建产物写入 `public/tech/` 并同步到 `dist/tech/`，公开路径为 `/tech/`。
+- 指南文档使用 Starlight，配置在 `docs/astro.config.mjs`，内容在 `docs/src/content/docs/`。构建产物写入 `public/tech/` 并同步到 `dist/tech/`，公开路径为 `/tech/`。指南左上角的 Logo 链接到主站首页 `/`。
 - `/api/activity/*`、`/api/repair/*` 由 `edge-functions/api/` 提供；认证、图片、存储管理和检测由 `cloud-functions/api/` 提供。Astro 只构建前端，不执行这些函数。
 - 旧页面里的签到（`/others/sign`）、OCR（`/others/ocr`）与自助注册/改密页在本仓库没有对应后端函数，重写时已移除，不要当作可用入口。
 
