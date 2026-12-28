@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as codec from '../src/lib/utils/codec.ts'
+import { convertVpnUrl } from '../src/lib/utils/vpnUrl.ts'
 
 test('BASE64 往返中文与表情', () => {
   const text = '你好，CIC 2026 😀'
@@ -74,4 +75,13 @@ test('相对时间描述', () => {
   assert.equal(codec.relativeTime(now, now), '刚刚')
   assert.equal(codec.relativeTime(now + 5000, now), '5 秒后')
   assert.equal(codec.relativeTime(now - 120000, now), '2 分钟前')
+})
+
+test('华理 VPN 网址转换', () => {
+  assert.equal(convertVpnUrl('http://www.baidu.com'), 'https://www-baidu-com.sslvpn.ecust.edu.cn:8118/')
+  assert.equal(convertVpnUrl('https://example.com/a?b=1#c'), 'https://example-com-s.sslvpn.ecust.edu.cn:8118/a?b=1#c')
+  assert.equal(convertVpnUrl('http://example.com:8118/a'), 'https://example-com-8118-p.sslvpn.ecust.edu.cn:8118/a')
+  assert.equal(convertVpnUrl('https://example.com:8118/'), 'https://example-com-8118-p-s.sslvpn.ecust.edu.cn:8118/')
+  assert.throws(() => convertVpnUrl(''), /请输入/)
+  assert.throws(() => convertVpnUrl('ftp://example.com'), /仅支持/)
 })

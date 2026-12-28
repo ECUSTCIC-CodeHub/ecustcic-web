@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro'
+import PageHero from '../../components/PageHero.astro'
+import VpnUrlTool from '../../components/VpnUrlTool'
+---
+
+<Base title="华理 VPN 网址转换工具 - ECUSTCIC" description="将普通网址转换为可通过华理 VPN 访问的网址，转换在浏览器本地完成。">
+  <PageHero eyebrow="CIC · SERVICE" title="华理 VPN 网址转换工具" description="将普通网址转换为可通过华理 VPN 访问的网址。" />
+  <div class="container-page py-10">
+    <VpnUrlTool client:load />
+  </div>
+</Base>
