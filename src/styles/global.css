@@ -669,12 +669,12 @@
   .dept-card-shade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(4, 24, 44, 0.95) 0%, rgba(4, 24, 44, 0.86) 30%, rgba(4, 24, 44, 0.6) 52%, rgba(4, 24, 44, 0.22) 76%, rgba(4, 24, 44, 0.04) 100%);
+    background: linear-gradient(to top, rgba(4, 24, 44, 0.86) 0%, rgba(4, 24, 44, 0.66) 28%, rgba(4, 24, 44, 0.34) 52%, rgba(4, 24, 44, 0.08) 78%, rgba(4, 24, 44, 0) 100%);
   }
 
   @media (max-width: 400px) {
     .dept-card-shade {
-      background: linear-gradient(to top, rgba(4, 24, 44, 0.96) 0%, rgba(4, 24, 44, 0.92) 32%, rgba(4, 24, 44, 0.76) 52%, rgba(4, 24, 44, 0.42) 70%, rgba(4, 24, 44, 0.12) 86%, rgba(4, 24, 44, 0) 100%);
+      background: linear-gradient(to top, rgba(4, 24, 44, 0.9) 0%, rgba(4, 24, 44, 0.76) 32%, rgba(4, 24, 44, 0.5) 52%, rgba(4, 24, 44, 0.2) 72%, rgba(4, 24, 44, 0.04) 88%, rgba(4, 24, 44, 0) 100%);
     }
   }
 
@@ -688,6 +688,7 @@
     width: 100%;
     padding: 1.25rem 1.5rem;
     color: #ffffff;
+    text-shadow: 0 1px 3px rgba(4, 24, 44, 0.55);
   }
 
   .dept-card-index {
@@ -728,13 +729,13 @@
 
   /* ---------- 首页宗旨宣言（大留白） ---------- */
   .claim {
-    padding-block: 4.5rem 3.5rem;
+    padding-block: 3.5rem 3rem;
     text-align: center;
   }
 
   @media (min-width: 768px) {
     .claim {
-      padding-block: 5.5rem 4.5rem;
+      padding-block: 4rem 3.5rem;
     }
   }
 
@@ -749,12 +750,6 @@
 
   .claim-accent {
     color: var(--color-brand);
-  }
-
-  .claim-note {
-    font-size: 0.88rem;
-    line-height: 1.7;
-    color: var(--color-ink-muted);
   }
 
   /* ---------- 首页工具条 ---------- */
@@ -886,23 +881,23 @@
     inset: 0;
     z-index: -2;
     background:
-      linear-gradient(90deg, rgba(3, 16, 29, 0.94) 0%, rgba(3, 16, 29, 0.88) 24%, rgba(3, 16, 29, 0.6) 42%, rgba(3, 16, 29, 0.12) 62%, rgba(3, 16, 29, 0) 78%),
-      linear-gradient(180deg, rgba(3, 16, 29, 0.42) 0%, rgba(3, 16, 29, 0) 18%, rgba(3, 16, 29, 0) 80%, rgba(3, 16, 29, 0.5) 100%);
+      linear-gradient(90deg, rgba(3, 16, 29, 0.6) 0%, rgba(3, 16, 29, 0.44) 26%, rgba(3, 16, 29, 0.22) 46%, rgba(3, 16, 29, 0.04) 66%, rgba(3, 16, 29, 0) 82%),
+      linear-gradient(180deg, rgba(3, 16, 29, 0.16) 0%, rgba(3, 16, 29, 0) 20%, rgba(3, 16, 29, 0) 84%, rgba(3, 16, 29, 0.18) 100%);
   }
 
   @media (min-width: 1152px) {
     .climax-veil {
       background:
-        linear-gradient(90deg, rgba(3, 16, 29, 0.94) 0%, rgba(3, 16, 29, 0.9) calc(50% - 34rem), rgba(3, 16, 29, 0.8) calc(50% - 26rem), rgba(3, 16, 29, 0.56) calc(50% - 14rem), rgba(3, 16, 29, 0.2) calc(50% - 6rem), rgba(3, 16, 29, 0.04) calc(50% + 2rem), rgba(3, 16, 29, 0) calc(50% + 8rem)),
-        linear-gradient(180deg, rgba(3, 16, 29, 0.42) 0%, rgba(3, 16, 29, 0) 18%, rgba(3, 16, 29, 0) 80%, rgba(3, 16, 29, 0.5) 100%);
+        linear-gradient(90deg, rgba(3, 16, 29, 0.6) 0%, rgba(3, 16, 29, 0.52) calc(50% - 34rem), rgba(3, 16, 29, 0.34) calc(50% - 26rem), rgba(3, 16, 29, 0.16) calc(50% - 14rem), rgba(3, 16, 29, 0.04) calc(50% - 6rem), rgba(3, 16, 29, 0) calc(50% + 2rem), rgba(3, 16, 29, 0) calc(50% + 8rem)),
+        linear-gradient(180deg, rgba(3, 16, 29, 0.16) 0%, rgba(3, 16, 29, 0) 20%, rgba(3, 16, 29, 0) 84%, rgba(3, 16, 29, 0.18) 100%);
     }
   }
 
   @media (max-width: 767px) {
     .climax-veil {
       background:
-        radial-gradient(150% 120% at 10% 34%, rgba(4, 24, 44, 0.92) 0%, rgba(4, 24, 44, 0.8) 40%, rgba(4, 24, 44, 0.45) 68%, rgba(4, 24, 44, 0.12) 88%, rgba(4, 24, 44, 0.04) 100%),
-        linear-gradient(180deg, rgba(3, 16, 29, 0.34) 0%, rgba(3, 16, 29, 0) 20%, rgba(3, 16, 29, 0) 78%, rgba(3, 16, 29, 0.52) 100%);
+        radial-gradient(150% 120% at 10% 34%, rgba(4, 24, 44, 0.62) 0%, rgba(4, 24, 44, 0.42) 44%, rgba(4, 24, 44, 0.18) 72%, rgba(4, 24, 44, 0.04) 90%, rgba(4, 24, 44, 0) 100%),
+        linear-gradient(180deg, rgba(3, 16, 29, 0.14) 0%, rgba(3, 16, 29, 0) 22%, rgba(3, 16, 29, 0) 82%, rgba(3, 16, 29, 0.18) 100%);
     }
   }
 
@@ -924,6 +919,7 @@
   .climax-inner {
     position: relative;
     padding-block: 5.5rem 6.5rem;
+    text-shadow: 0 1px 12px rgba(3, 16, 29, 0.55);
   }
 
   @media (min-width: 768px) {

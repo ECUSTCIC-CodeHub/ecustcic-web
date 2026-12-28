@@ -7,7 +7,7 @@ import { achievements } from '../lib/data/esportsHonors'
 const departments = [
   {
     name: '技术部',
-    desc: '技术讲座、项目开发、技术比赛，还有一份给全校的指南文档。',
+    desc: '技术讲座、项目开发、技术比赛',
     href: '/tech/',
     img: '/img/dept/tech.webp',
     imgW: 1200,
@@ -16,7 +16,7 @@ const departments = [
   },
   {
     name: '服务部',
-    desc: '免费电脑维护与线上问诊，工具箱让报修、编解码、AI 检测一站直达。',
+    desc: '电脑软硬件问题处理、疑难解答',
     href: '/service',
     img: '/img/dept/service.webp',
     imgW: 900,
@@ -25,7 +25,7 @@ const departments = [
   },
   {
     name: '组宣部',
-    desc: '社团运营与宣传的主场：快讯、活动回顾、荣誉证书生成。',
+    desc: '微信公众号、QQ 等平台的运营',
     href: '/publicity',
     img: '/img/dept/publicity.webp',
     imgW: 900,
@@ -34,7 +34,7 @@ const departments = [
   },
   {
     name: '电竞部',
-    desc: '校内外电竞赛事、游戏交流群，以及一份写在明面上的战绩。',
+    desc: '校内外电竞比赛、游戏交流',
     href: '/e-sports',
     img: '/img/dept/esports.webp',
     imgW: 1800,
@@ -46,7 +46,7 @@ const departments = [
 const stats = [
   { value: '1998', unit: '年 3 月', label: '成立时间' },
   { value: '4', unit: '个', label: '部门' },
-  { value: '70', unit: '个', label: '交流群' },
+  { value: '118', unit: '个', label: '交流群' },
   { value: '10+', unit: '项', label: '电竞冠军荣誉' }
 ]
 
@@ -83,9 +83,7 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
           <span class="block text-base font-semibold tracking-wide text-white/80 sm:text-lg">华东理工大学计算机信息交流协会</span>
           <span class="hero-display mt-4 block">服务华理<br /><span class="hero-grad">振兴 IT</span></span>
         </h1>
-        <p class="hero-lead mt-6 hero-enter" style="--d:2">
-          技术、服务、组宣、电竞四个部门，从 1998 年一直做同一件事：让想学计算机的人找到同伴。
-        </p>
+        <p class="hero-lead mt-6 hero-enter" style="--d:2">成立于 1998 年 3 月</p>
         <div class="mt-8 flex flex-wrap gap-3 hero-enter" style="--d:3">
           <a class="btn btn-night" href="/about">了解社团</a>
           <a class="btn btn-on-night" href="/service">工具箱</a>
@@ -120,9 +118,8 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
     <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
       <div>
         <p class="eyebrow">DEPARTMENTS</p>
-        <h2 class="mt-2 text-2xl font-bold tracking-tight text-[var(--color-ink)] sm:text-3xl">四个部门，同一件事</h2>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-[var(--color-ink)] sm:text-3xl">我们的部门</h2>
       </div>
-      <p class="max-w-sm text-sm text-[var(--color-ink-soft)]">从写下第一行代码到修好第一台电脑，每个部门都是一扇门。</p>
     </div>
 
     <div class="mt-8 grid gap-4 md:grid-cols-12 md:auto-rows-[15rem]">
@@ -147,7 +144,6 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
     <div class="claim">
       <p class="eyebrow">OUR PURPOSE</p>
       <p class="claim-text mt-3">服务华理，<span class="claim-accent">振兴 IT</span></p>
-      <p class="claim-note mt-4">1998 年 3 月，计算机协会与网络协会合并成立 ECUST-CIC，宗旨至今没变。</p>
     </div>
   </section>
 
@@ -173,7 +169,7 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
         <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p class="eyebrow">E-SPORTS</p>
-            <h2 class="mt-1 text-xl font-bold text-[var(--color-ink)] sm:text-2xl">写在明面上的战绩</h2>
+            <h2 class="mt-1 text-xl font-bold text-[var(--color-ink)] sm:text-2xl">电竞战绩</h2>
           </div>
           <a class="text-sm font-semibold text-[var(--color-brand-dark)] hover:underline" href="/e-sports">查看全部 →</a>
         </div>
@@ -200,8 +196,8 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
     <p class="climax-word" aria-hidden="true">JOIN US</p>
     <div class="container-page climax-inner">
       <p class="climax-kicker">JOIN US · SINCE 1998</p>
-      <h2 id="home-join" class="climax-title mt-4">七十个交流群，<br />等的就是下一个你</h2>
-      <p class="climax-lead">无论你是刚接触编程的新生，还是已经在写项目的老人，都欢迎来坐坐。</p>
+      <h2 id="home-join" class="climax-title mt-4">有大佬有萌新，<br />但他们都热爱计算机</h2>
+      <p class="climax-lead">欢迎加入 QQ 群，与我们一起交流、学习、成长！</p>
       <div class="mt-8 flex flex-wrap gap-3">
         <a class="btn btn-night" href="/e-sports/detail">查看交流群</a>
         <a class="btn btn-on-night" href="/publicity#contact">关注我们</a>
