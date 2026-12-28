@@ -608,16 +608,18 @@ export default function AiPlayground() {
               <div>
                 <label htmlFor="pg-api-key" className="mb-1 block text-xs font-medium text-[var(--color-ink-soft)]">API Key</label>
                 <div className="flex gap-2">
-                  <input
-                    id="pg-api-key"
-                    type={showKey ? 'text' : 'password'}
-                    className="field-mono field"
-                    placeholder="sk-…"
-                    autoComplete="new-password"
-                    value={config.apiKey}
-                    onChange={e => patchConfig({ apiKey: e.target.value })}
-                  />
-                  <button type="button" className="btn btn-secondary px-3" onClick={() => setShowKey(v => !v)} aria-label={showKey ? '隐藏密钥' : '显示密钥'}>
+                  <div className="min-w-0 flex-1">
+                    <input
+                      id="pg-api-key"
+                      type={showKey ? 'text' : 'password'}
+                      className="field-mono field"
+                      placeholder="sk-…"
+                      autoComplete="new-password"
+                      value={config.apiKey}
+                      onChange={e => patchConfig({ apiKey: e.target.value })}
+                    />
+                  </div>
+                  <button type="button" className="btn btn-secondary shrink-0 whitespace-nowrap px-3" onClick={() => setShowKey(v => !v)} aria-label={showKey ? '隐藏密钥' : '显示密钥'}>
                     {showKey ? '隐藏' : '显示'}
                   </button>
                 </div>
@@ -626,17 +628,19 @@ export default function AiPlayground() {
               <div>
                 <label htmlFor="pg-model" className="mb-1 block text-xs font-medium text-[var(--color-ink-soft)]">模型</label>
                 <div className="flex gap-2">
-                  <input
-                    id="pg-model"
-                    className="field-mono field"
-                    placeholder="填写模型名，或输入关键字筛选"
-                    value={config.model}
-                    onChange={e => {
-                      setModelFilterActive(true)
-                      patchConfig({ model: e.target.value })
-                    }}
-                  />
-                  <button type="button" className="btn btn-secondary px-3" onClick={loadModels} disabled={modelsLoading}>
+                  <div className="min-w-0 flex-1">
+                    <input
+                      id="pg-model"
+                      className="field-mono field"
+                      placeholder="填写模型名，或输入关键字筛选"
+                      value={config.model}
+                      onChange={e => {
+                        setModelFilterActive(true)
+                        patchConfig({ model: e.target.value })
+                      }}
+                    />
+                  </div>
+                  <button type="button" className="btn btn-secondary shrink-0 whitespace-nowrap px-3" onClick={loadModels} disabled={modelsLoading}>
                     {modelsLoading ? '…' : '拉取'}
                   </button>
                 </div>
@@ -906,8 +910,8 @@ export default function AiPlayground() {
               <textarea
                 ref={textareaRef}
                 rows={1}
-                className="field min-h-11 resize-none"
-                placeholder="输入消息，Enter 发送，Shift+Enter 换行"
+                className="field min-h-11 min-w-0 flex-1 resize-none"
+                placeholder="输入消息，Enter 发送"
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onPaste={onPaste}
@@ -919,17 +923,17 @@ export default function AiPlayground() {
                 }}
               />
               {generating ? (
-                <button type="button" className="btn btn-secondary" onClick={stop}>
+                <button type="button" className="btn btn-secondary w-auto shrink-0 whitespace-nowrap" onClick={stop}>
                   <Square size={14} aria-hidden="true" /> 停止
                 </button>
               ) : (
-                <button type="button" className="btn btn-primary" onClick={send} disabled={overLimit}>
+                <button type="button" className="btn btn-primary w-auto shrink-0 whitespace-nowrap" onClick={send} disabled={overLimit}>
                   <Send size={14} aria-hidden="true" /> 发送
                 </button>
               )}
             </div>
             <p className="mt-2 text-xs text-[var(--color-ink-muted)]">
-              {input.trim().length} / {MAX_CHARS} 字符 · 请求由浏览器直连目标 API
+              {input.trim().length} / {MAX_CHARS} 字符 · Enter 发送，Shift+Enter 换行 · 请求由浏览器直连目标 API
             </p>
           </div>
         </div>

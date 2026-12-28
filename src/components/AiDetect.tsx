@@ -12,6 +12,12 @@ function percent(value: number) {
   return (p >= 10 ? p.toFixed(1) : p.toFixed(2)) + '%'
 }
 
+function ratio(value: number) {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return '0%'
+  return Math.min(Math.max(n, 0), 1) * 100 + '%'
+}
+
 function labelText(label: number) {
   if (label === 1) return 'AI 生成'
   if (label === 2) return '疑似 AI'
@@ -30,6 +36,12 @@ const TONE_CLASS = {
   danger: 'bg-[var(--color-danger-soft)] text-[var(--color-danger)]',
   warn: 'bg-[var(--color-warn-soft)] text-[var(--color-warn)]',
   ok: 'bg-[var(--color-ok-soft)] text-[var(--color-ok)]'
+}
+
+const RATIO_BAR = {
+  danger: 'bg-[var(--color-danger)]',
+  warn: 'bg-[var(--color-warn)]',
+  ok: 'bg-[var(--color-ok)]'
 }
 
 const SEG_CLASS: Record<number, string> = {
@@ -131,23 +143,50 @@ export default function AiDetect() {
 
         {error && <p role="alert" className="mt-3 text-sm text-[var(--color-danger)]">{error}</p>}
 
-        <div className="mt-4">
-          <button type="submit" className="btn btn-primary" disabled={loading}>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="submit" className="btn btn-primary" disabled={loading || !textLength || textLength > MAX_TEXT}>
             {loading ? '检测中…' : '开始检测'}
           </button>
+          <p className="text-xs text-[var(--color-ink-muted)]">建议输入 100 字以上，结果更准确</p>
         </div>
       </form>
 
       {result && verdict && (
         <section className="card p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-bold text-[var(--color-ink)]">检测结果</h2>
-            <span className={`tag ${TONE_CLASS[verdict.tone]}`}>{verdict.title}</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <div className={`flex h-20 w-28 flex-none flex-col items-center justify-center rounded-2xl ${TONE_CLASS[verdict.tone]}`}>
+              <span className="text-2xl font-bold leading-none">{percent(result.softmaxConfidence)}</span>
+              <span className="mt-1 text-[11px] opacity-80">整体风险置信度</span>
+            </div>
+            <div className="min-w-0">
+              <span className={`tag ${TONE_CLASS[verdict.tone]}`}>{verdict.title}</span>
+              <p className="mt-2 text-xs text-[var(--color-ink-muted)]">数值越高越可能由 AI 生成；检测模式：{resultIsMerge ? '合并段落' : '逐段检测'}</p>
+            </div>
           </div>
 
-          <p className="mt-2 text-xs text-[var(--color-ink-muted)]">检测模式：{resultIsMerge ? '合并段落' : '逐段检测'}</p>
+          <div className="mt-6">
+            <div className="flex h-2.5 overflow-hidden rounded-full bg-[var(--color-surface-alt)]" role="img" aria-label="人工、疑似 AI 与 AI 生成占比">
+              <span className={`h-full ${RATIO_BAR.ok}`} style={{ width: ratio(result.labelsRatio.human) }} />
+              <span className={`h-full ${RATIO_BAR.warn}`} style={{ width: ratio(result.labelsRatio.suspect) }} />
+              <span className={`h-full ${RATIO_BAR.danger}`} style={{ width: ratio(result.labelsRatio.ai) }} />
+            </div>
+            <dl className="mt-3 grid gap-2 text-xs text-[var(--color-ink-soft)] sm:grid-cols-3">
+              <div className="flex items-center gap-2">
+                <span className={`inline-block h-2 w-2 rounded-full ${RATIO_BAR.ok}`} aria-hidden="true" />
+                人工创作 {percent(result.labelsRatio.human)}
+              </div>
+              <div className="flex items-center gap-2">
+                <span className={`inline-block h-2 w-2 rounded-full ${RATIO_BAR.warn}`} aria-hidden="true" />
+                疑似 AI {percent(result.labelsRatio.suspect)}
+              </div>
+              <div className="flex items-center gap-2">
+                <span className={`inline-block h-2 w-2 rounded-full ${RATIO_BAR.danger}`} aria-hidden="true" />
+                AI 生成 {percent(result.labelsRatio.ai)}
+              </div>
+            </dl>
+          </div>
 
-          <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+          <dl className="mt-6 grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-[var(--color-line)] p-3">
               <dt className="text-xs text-[var(--color-ink-muted)]">AI 概率</dt>
               <dd className="mt-1 text-xl font-bold text-[var(--color-ink)]">{percent(result.softmaxConfidence)}</dd>
@@ -164,7 +203,7 @@ export default function AiDetect() {
             </div>
           </dl>
 
-          {result.segments.length > 0 && (
+          {!resultIsMerge && result.segments.length > 0 && (
             <div className="mt-6">
               <h3 className="text-sm font-bold text-[var(--color-ink)]">逐段结果</h3>
               <ul className="mt-3 space-y-2">
@@ -180,8 +219,21 @@ export default function AiDetect() {
               </ul>
             </div>
           )}
+
+          <p className="mt-6 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+            检测结果由模型统计特征给出，仅供参考，不能作为抄袭或学术不端的判定依据。文本仅用于本次检测，本站不保存内容。
+          </p>
         </section>
       )}
+
+      <p className="text-xs text-[var(--color-ink-muted)]">
+        需要检测图片？可前往
+        {' '}
+        <a className="text-[var(--color-brand-dark)] hover:underline" href="https://matrix.tencent.com/ai-detect/" target="_blank" rel="noopener noreferrer">
+          腾讯朱雀 AI 检测
+        </a>
+        （在新窗口打开）。本工具的文本检测 API 由腾讯朱雀提供支持。
+      </p>
     </div>
   )
 }

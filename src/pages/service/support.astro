@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro'
 import PageHero from '../../components/PageHero.astro'
+import { Clock, MapPin, Wrench } from 'lucide-react'
 
 const serviceInfo = {
   workContent: '线下志愿电脑维护、修复工作，线上问诊等',
@@ -18,6 +19,12 @@ const serviceInfo = {
     { name: '校园网网络问题上报', type: '网络' }
   ]
 }
+
+const facts = [
+  { label: '工作内容', value: serviceInfo.workContent, icon: Wrench },
+  { label: '时间', value: serviceInfo.time, icon: Clock },
+  { label: '地点', value: serviceInfo.location, icon: MapPin }
+]
 ---
 
 <Base title="服务部 - ECUSTCIC" description="服务部提供免费的电脑设备维修服务。">
@@ -25,38 +32,39 @@ const serviceInfo = {
 
   <div class="container-page py-10">
     <div class="grid gap-8 lg:grid-cols-[1fr_18rem] lg:items-start">
-      <div>
-        <section class="card p-6">
-          <h2 class="text-lg font-bold text-[var(--color-ink)]">我们的服务</h2>
-          <p class="mt-2 text-sm text-[var(--color-ink-soft)]">工作内容：{serviceInfo.workContent}</p>
-          <dl class="mt-4 grid gap-2 text-sm text-[var(--color-ink-soft)] sm:grid-cols-2">
-            <div>
-              <dt class="text-xs text-[var(--color-ink-muted)]">时间</dt>
-              <dd>{serviceInfo.time}</dd>
-            </div>
-            <div>
-              <dt class="text-xs text-[var(--color-ink-muted)]">地点</dt>
-              <dd>{serviceInfo.location}</dd>
-            </div>
-          </dl>
+      <div class="space-y-8">
+        <section aria-labelledby="support-facts">
+          <h2 id="support-facts" class="text-lg font-bold text-[var(--color-ink)]">我们的服务</h2>
+          <div class="mt-4 grid gap-3 sm:grid-cols-3">
+            {facts.map(item => (
+              <div class="card flex flex-col gap-2 p-4">
+                <span class="flex items-center gap-1.5 text-xs font-medium text-[var(--color-ink-muted)]">
+                  <item.icon size={14} aria-hidden="true" />
+                  {item.label}
+                </span>
+                <span class="text-sm leading-relaxed text-[var(--color-ink)]">{item.value}</span>
+              </div>
+            ))}
+          </div>
         </section>
 
-        <section class="mt-8">
-          <h2 class="text-lg font-bold text-[var(--color-ink)]">服务范围</h2>
+        <section aria-labelledby="support-scope">
+          <h2 id="support-scope" class="text-lg font-bold text-[var(--color-ink)]">服务范围</h2>
           <ul class="mt-4 grid gap-3 sm:grid-cols-2">
             {serviceInfo.serviceScope.map(item => (
               <li class="card flex items-center justify-between gap-3 px-4 py-3">
                 <span class="text-sm font-medium text-[var(--color-ink)]">{item.name}</span>
-                <span class="tag bg-[var(--color-brand-soft)] text-[var(--color-brand-dark)]">{item.type}</span>
+                <span class="tag shrink-0 bg-[var(--color-brand-soft)] text-[var(--color-brand-dark)]">{item.type}</span>
               </li>
             ))}
           </ul>
         </section>
       </div>
 
-      <aside class="card p-6">
-        <h2 class="text-base font-bold text-[var(--color-ink)]">需要维修？</h2>
-        <p class="mt-2 text-sm text-[var(--color-ink-soft)]">服务部提供免费的电脑设备维修服务，先在线上登记问题，再到现场处理。</p>
+      <aside class="card p-6 lg:sticky lg:top-24">
+        <img src="/img/dept/service.webp" alt="" width="320" height="200" class="w-full rounded-xl object-cover" loading="lazy" />
+        <h2 class="mt-4 text-base font-bold text-[var(--color-ink)]">服务部</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[var(--color-ink-soft)]">服务部提供免费的电脑设备维修服务。</p>
         <a class="btn btn-primary mt-4 w-full" href="/service/repair">前往报修</a>
         <a class="btn btn-secondary mt-2 w-full" href="/service">返回工具箱</a>
       </aside>

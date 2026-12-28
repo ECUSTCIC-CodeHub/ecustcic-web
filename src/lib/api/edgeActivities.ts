@@ -41,7 +41,7 @@ export function getActivities(options: ActivityQuery | number = {}): Promise<Con
     includeHidden: opts.includeHidden ? '1' : ''
   })
   return requestJson<ContentListResponse>(`${BASE}/all${query}`, { headers: authHeaders(opts.token) })
-    .then(res => res.activities)
+    .then(res => (Array.isArray(res?.activities) ? res.activities : []))
 }
 
 export function getActivityDetail(
