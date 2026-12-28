@@ -22,6 +22,10 @@ export const categories: GroupCategory[] = [
   {
     "id": "area",
     "name": "区域性交流群"
+  },
+  {
+    "id": "school",
+    "name": "学院群"
   }
 ]
 

@@ -30,8 +30,9 @@ OAuth 回调使用服务端 `${SITE_URL}/api/auth/callback`，不因 Vite 代理
 |---|---|---|
 | `VUE_APP_AI_FEED_URL` | `src/lib/api/externalFeed.ts` | `https://ai.ecustcic.com/api/public/notices` |
 | `VUE_APP_CAMPUS_NOTICE_URL` | `src/lib/api/campusNotice.ts` | `https://news.bestzyq.cn/news.json` |
+| `VUE_APP_FEISHU_APP_SECRET` | `src/lib/api/feishuGroups.ts` | 未配置时使用内置网关应用凭据；仅用于前端换取飞书租户令牌 |
 
-`astro.config.mjs` 的 `vite.envPrefix: ['VITE_', 'VUE_APP_']` 保留旧变量名的暴露能力。代码读取方式为 `import.meta.env.VUE_APP_…`，没有浏览器端 `process.env` 兼容层，也没有把 `VITE_AI_FEED_URL` 自动映射为 `VUE_APP_AI_FEED_URL`。两个公告模块只读取表中的旧名称。
+`astro.config.mjs` 的 `vite.envPrefix: ['VITE_', 'VUE_APP_']` 保留旧变量名的暴露能力。代码读取方式为 `import.meta.env.VUE_APP_…`，没有浏览器端 `process.env` 兼容层，也没有把 `VITE_AI_FEED_URL` 自动映射为 `VUE_APP_AI_FEED_URL`。两个公告模块与交流群模块只读取表中的旧名称。
 
 可将公开配置放在根目录 `.env.local`；修改后重启开发服务器，生产配置修改后重新构建。`VITE_` 与 `VUE_APP_` 前缀都可能进入客户端产物，不能用于保存服务端密钥。
 
@@ -297,6 +298,42 @@ AI 公告源的响应必须包含 `items` 数组；有效条目需有标题、�
 ```
 
 前端将日期归一化，校园通知按日期倒序，AI 公告交由调用页面合并排序。网络、超时、CORS 或格式解析失败均降级为空列表。替换上游地址时仍需由上游提供可用的 CORS 响应。
+
+## 交流群目录
+
+实现：`src/lib/api/feishuGroups.ts`、`src/components/GroupDirectory.tsx`。`/e-sports/detail` 在浏览器中直连飞书网关读取多维表格，失败时回落到 `src/lib/data/qqGroups.ts` 的离线清单。以下为公开 GET/POST，无本站认证，显式不携带 Cookie；成功结果写入 `sessionStorage`（键 `cic:qq-groups:v1`，10 分钟有效），仅保存已脱敏的群名、群号、简介、类别、加群链接与人数。
+
+| 调用 | 用途 | 前端等待上限 |
+|---|---|---|
+| `POST https://feishuapi.bestzyq.cn/open-apis/auth/v3/tenant_access_token/internal` | 用应用凭据换取租户令牌 | 8000 ms（合并计） |
+| `POST https://feishuapi.bestzyq.cn/open-apis/bitable/v1/apps/{app_token}/tables/{table}/records/search` | 分页读取群记录，`page_size=100`，最多 10 页 | 同上 |
+
+默认应用与表单项：
+
+```text
+app_id: cli_a8f1d48265fc500e
+app_token: Y9HBbtQoxawALxs3XK8cOY9pn8g
+table_id: tblVq51wR2ZPVax4
+```
+
+`app_secret` 可通过构建变量覆盖，未配置时使用仓库内置的网关应用凭据；该凭据只存在于前端构建产物，需在飞书侧限制其可访问的数据表范围。请求只取 `是否可信 === true` 且 `QQ群号` 为 5–12 位数字的记录：
+
+| 飞书字段 | 转换后字段 | 说明 |
+|---|---|---|
+| `QQ群号` | `id` | 字符串群号，同时用作 QQ 群头像地址 |
+| `群名称` | `name` | 富文本数组拼接；为空时回退到描述或 `QQ 群 <群号>` |
+| `描述` | `description` | 富文本数组拼接；与群名称相同时置空 |
+| `类别` | `category` | 映射到 `game` / `study` / `tech` / `social` / `area` / `school`，未知值落到 `social` |
+| `加群链接` | `url` | 只接受 HTTP(S) 链接；缺失时只展示复制群号 |
+| `群人数` | `memberCount` / `maxMemberCount` | 解析 `现有人数/上限`；任一项无效时展示「信息不完整」 |
+
+返回给组件的结构（人数缺失时为 0）：
+
+```json
+{"id":"615374518","name":"CIC计算机信息交流协会①群","description":"CIC计算机信息交流协会①群","category":"study","url":"https://qm.qq.com/q/EgVxJiI9TG","memberCount":1792,"maxMemberCount":2000,"complete":true}
+```
+
+令牌、分页、网络或 CORS 任一失败时整批回落到离线清单，页面提示「未能加载最新的群人数与群简介」。离线清单不请求第三方，人数与简介为空；新增群仍需提交官方表单后更新 `qqGroups.ts`。头像来自 `https://p.qlogo.cn/gh/<群号>/<群号>/640`，加载失败时显示按类别区分的占位图标。
 
 ## AI 操练场的直连边界
 

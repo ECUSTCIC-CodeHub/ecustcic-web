@@ -140,7 +140,9 @@ edge-functions/                 # V8 Edge Functions
 
 #### 交流群信息
 
-交流群清单已静态化到 `src/lib/data/qqGroups.ts`（`/e-sports/detail` 页面直接读取，不再在浏览器里请求飞书接口）。添加新群或更新群信息请提交[官方表单](https://ecustcic.feishu.cn/share/base/form/shrcn5SJVIvKbkfDZxQsn0djtng)，审核后手动更新数据文件。
+`/e-sports/detail` 由 `src/components/GroupDirectory.tsx` 渲染，群资料默认在浏览器里直连飞书多维表格读取（`src/lib/api/feishuGroups.ts`），展示群头像、群名称、简介与人数；结果在 `sessionStorage` 缓存 10 分钟。接口不可用时回落到 `src/lib/data/qqGroups.ts` 的离线清单（只有群号、名称与加群链接）。飞书应用凭据默认为仓库内置值，可用构建变量 `VUE_APP_FEISHU_APP_SECRET` 覆盖；该值会进入前端产物，必须在飞书侧限制其可访问的数据表。
+
+添加新群或更新群信息请提交[官方表单](https://ecustcic.feishu.cn/share/base/form/shrcn5SJVIvKbkfDZxQsn0djtng)，审核后写入飞书表格；如需在离线状态下也能展示新群，再同步更新 `qqGroups.ts`。
 
 #### AI 检测助手
 
