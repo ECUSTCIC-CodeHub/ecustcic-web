@@ -110,19 +110,26 @@ function decodeURIComponentSafe(value: string) {
   }
 }
 
-export function parseUrlConfig(query: Record<string, string | string[] | undefined>): PlaygroundConfig | null {
+export function parseUrlConfig(query: Record<string, string | string[] | undefined>): Partial<PlaygroundConfig> | null {
   if (!query) return null
-  const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || ''
-  const api = first(query.api) || first(query.endpoint) || first(query.base)
-  const key = first(query.key) || first(query.apikey) || first(query.k)
+  const pick = (...values: Array<string | string[] | undefined>) => {
+    for (const value of values) {
+      const raw = Array.isArray(value) ? value[0] : value
+      const trimmed = String(raw ?? '').trim()
+      if (trimmed) return trimmed
+    }
+    return ''
+  }
+  const api = pick(query.api, query.endpoint, query.base)
+  const key = pick(query.key, query.apikey, query.k)
   if (!api && !key) return null
 
-  const config = defaultConfig()
-  const model = first(query.model)
-  const name = first(query.name) || first(query.title)
+  const config: Partial<PlaygroundConfig> = {}
+  const model = pick(query.model)
+  const name = pick(query.name, query.title)
 
   if (api) {
-    const trimmed = String(api).trim()
+    const trimmed = api
     if (trimmed.indexOf('{') === 0) {
       const tpl = decodeURIComponentSafe(trimmed)
       let parsed: Record<string, unknown> | null = null
@@ -139,11 +146,12 @@ export function parseUrlConfig(query: Record<string, string | string[] | undefin
       }
     } else {
       config.baseUrl = normalizeBaseUrl(trimmed)
+      config.useCustom = false
     }
   }
-  if (key) config.apiKey = String(key).trim()
-  if (model) config.model = String(model).trim()
-  if (name) config.name = String(name).trim()
+  if (key) config.apiKey = key
+  if (model) config.model = model
+  if (name) config.name = name
   return config
 }
 
@@ -258,8 +266,9 @@ function buildRequestPayload(config: PlaygroundConfig, images: string[], history
       }
     }
     if (scopedConfig.stream) payload.stream = true
-    if (scopedConfig.customTemplate && String(scopedConfig.customTemplate).trim()) {
-      mergeExtraLines(payload, scopedConfig.customTemplate)
+    const extraTemplate = String(scopedConfig.customTemplate || '').trim()
+    if (extraTemplate && extraTemplate.indexOf('{') !== 0) {
+      mergeExtraLines(payload, extraTemplate)
     }
     if (scopedConfig.images.length) appendImagesToPayload(payload, scopedConfig.images)
     return { payload, outputPath: '' }
@@ -588,7 +597,7 @@ export async function fetchModels(config: PlaygroundConfig): Promise<string[]> {
   const record = data as Record<string, unknown>
   const list: unknown = (record && (record.data || record.models)) || data
   if (!Array.isArray(list)) return []
-  return list
+  const names = list
     .map((item: unknown) => {
       if (typeof item === 'string') return item
       if (item && typeof item === 'object') {
@@ -598,7 +607,9 @@ export async function fetchModels(config: PlaygroundConfig): Promise<string[]> {
       return ''
     })
     .filter(Boolean)
-    .sort()
+    .map(name => name.trim())
+    .filter(Boolean)
+  return Array.from(new Set(names)).sort()
 }
 
 function pickByPath(obj: unknown, path: string): string {
