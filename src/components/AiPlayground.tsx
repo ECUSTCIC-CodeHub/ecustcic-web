@@ -182,11 +182,11 @@ export default function AiPlayground() {
     return `${window.location.origin}/service/ai-playground?${params.join('&')}`
   }, [config.baseUrl, config.model, config.useCustom])
 
-  function buildRequestMessages() {
+  function buildRequestMessages(source: ChatMessage[] = messages) {
     const list: ChatMessage[] = []
     const sys = String(config.systemPrompt || '').trim()
     if (sys) list.push({ role: 'system', content: sys })
-    messages.forEach(msg => {
+    source.forEach(msg => {
       const content = String(msg.content || '').trim()
       if (!content) return
       list.push({ role: msg.role, content })
@@ -324,7 +324,7 @@ export default function AiPlayground() {
     })
   }
 
-  async function generate() {
+  async function generate(nextMessages: ChatMessage[] = messages) {
     if (generating) return
     setGenerating(true)
     setStreamText('')
@@ -337,7 +337,7 @@ export default function AiPlayground() {
     let reasoning = ''
 
     try {
-      const result = await sendMessage(config, buildRequestMessages(), {
+      const result = await sendMessage(config, buildRequestMessages(nextMessages), {
         onDelta: delta => {
           content += delta
           setStreamText(content)
@@ -401,9 +401,10 @@ export default function AiPlayground() {
     }
     setConfigError('')
     const images = config.imagesEnabled ? sanitizeImages(config.images) : []
-    setMessages(prev => [...prev, createMessage({ role: 'user', content: text, images })])
+    const nextMessages = [...messages, createMessage({ role: 'user', content: text, images })]
+    setMessages(nextMessages)
     setInput('')
-    generate()
+    generate(nextMessages)
   }
 
   function stop() {
@@ -431,7 +432,7 @@ export default function AiPlayground() {
     const next = messages.slice(0, index + (isUser ? 1 : 0))
     if (!isUser) next.push(createMessage({ role: 'user', content: msg.content, images: msg.images || [] }))
     setMessages(next)
-    generate()
+    generate(next)
   }
 
   function editMessage(id: string) {
