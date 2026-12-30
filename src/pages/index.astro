@@ -114,29 +114,35 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
     </div>
   </section>
 
-  <section class="container-page pt-14 sm:pt-16">
-    <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-      <div>
-        <p class="eyebrow">DEPARTMENTS</p>
-        <h2 class="mt-2 text-2xl font-bold tracking-tight text-[var(--color-ink)] sm:text-3xl">我们的部门</h2>
-      </div>
-    </div>
+  <section class="container-page pt-12 sm:pt-14 pb-8 sm:pb-10">
+    <HomeFeeds client:load />
+  </section>
 
-    <div class="mt-8 grid gap-4 md:grid-cols-12 md:auto-rows-[15rem]">
-      {departments.map((dept, index) => (
-        <a class={`dept-card ${dept.span}`} href={dept.href}>
-          <img src={dept.img} alt="" width={dept.imgW} height={dept.imgH} loading={index === 0 ? undefined : 'lazy'} decoding="async" />
-          <span class="dept-card-shade" aria-hidden="true"></span>
-          <span class="dept-card-body">
-            <span class="dept-card-index">0{index + 1}</span>
-            <span class="dept-card-name">
-              {dept.name}
-              <span class="dept-card-arrow" aria-hidden="true">→</span>
+  <section class="bg-[var(--color-surface)] py-12 sm:py-14">
+    <div class="container-page">
+      <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p class="eyebrow">DEPARTMENTS</p>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight text-[var(--color-ink)] sm:text-3xl">我们的部门</h2>
+        </div>
+      </div>
+
+      <div class="mt-8 grid gap-4 md:grid-cols-12 md:auto-rows-[15rem]">
+        {departments.map((dept, index) => (
+          <a class={`dept-card ${dept.span}`} href={dept.href}>
+            <img src={dept.img} alt="" width={dept.imgW} height={dept.imgH} loading={index === 0 ? undefined : 'lazy'} decoding="async" />
+            <span class="dept-card-shade" aria-hidden="true"></span>
+            <span class="dept-card-body">
+              <span class="dept-card-index">0{index + 1}</span>
+              <span class="dept-card-name">
+                {dept.name}
+                <span class="dept-card-arrow" aria-hidden="true">→</span>
+              </span>
+              <span class="dept-card-desc">{dept.desc}</span>
             </span>
-            <span class="dept-card-desc">{dept.desc}</span>
-          </span>
-        </a>
-      ))}
+          </a>
+        ))}
+      </div>
     </div>
   </section>
 
@@ -185,10 +191,6 @@ const marquee = ['TECH', 'SERVICE', 'PUBLICITY', 'E-SPORTS', 'SINCE 1998', 'ECUS
       </div>
     </section>
   )}
-
-  <section class="container-page py-12 sm:py-14">
-    <HomeFeeds client:load />
-  </section>
 
   <section class="climax" aria-labelledby="home-join">
     <img class="climax-bg" src="/img/campus/ecust-field.webp" alt="" width="1920" height="823" loading="lazy" decoding="async" />
